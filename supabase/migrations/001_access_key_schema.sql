@@ -15,7 +15,6 @@ create table public.access_keys (
   last_validated_at timestamptz,
   activation_count integer not null default 0,
   reset_count integer not null default 0,
-  notes text,
   updated_at timestamptz not null default now()
 );
 
@@ -103,8 +102,7 @@ returns table (
   activated_at timestamptz,
   last_validated_at timestamptz,
   activation_count integer,
-  reset_count integer,
-  notes text
+  reset_count integer
 )
 language plpgsql
 security definer
@@ -117,7 +115,7 @@ begin
 
   return query
   select ak.id, ak.key_code, ak.status::text, ak.duration_days, ak.issued_at, ak.expires_at,
-         ak.device_label, ak.activated_at, ak.last_validated_at, ak.activation_count, ak.reset_count, ak.notes
+         ak.device_label, ak.activated_at, ak.last_validated_at, ak.activation_count, ak.reset_count
   from public.access_keys ak
   order by ak.issued_at desc;
 end;
@@ -152,8 +150,7 @@ $$;
 create or replace function public.admin_create_key(
   p_admin_password text,
   p_key_code text,
-  p_duration_days integer,
-  p_notes text default null
+  p_duration_days integer
 )
 returns table (id uuid, key_code text, status text, duration_days integer, expires_at timestamptz)
 language plpgsql
@@ -173,8 +170,8 @@ begin
     raise exception 'invalid key format';
   end if;
 
-  insert into public.access_keys (key_code, duration_days, expires_at, notes)
-  values (p_key_code, p_duration_days, now() + make_interval(days => p_duration_days), nullif(trim(p_notes), ''))
+  insert into public.access_keys (key_code, duration_days, expires_at)
+  values (p_key_code, p_duration_days, now() + make_interval(days => p_duration_days))
   returning * into v_key;
 
   insert into public.key_audit_log (key_id, key_code, event_type, source)
@@ -189,8 +186,7 @@ create or replace function public.admin_update_key(
   p_key_id uuid,
   p_status text default null,
   p_expires_at timestamptz default null,
-  p_extra_days integer default 0,
-  p_notes text default null
+  p_extra_days integer default 0
 )
 returns table (id uuid, key_code text, status text, expires_at timestamptz)
 language plpgsql
@@ -211,11 +207,10 @@ begin
     raise exception 'invalid status';
   end if;
 
-  update public.access_keys
-  set status = coalesce(p_status::public.key_status, status),
-      expires_at = coalesce(p_expires_at, expires_at) + make_interval(days => coalesce(p_extra_days, 0)),
-      notes = coalesce(p_notes, notes)
-  where id = p_key_id
+  update public.access_keys as ak
+  set status = coalesce(p_status::public.key_status, ak.status),
+      expires_at = coalesce(p_expires_at, ak.expires_at) + make_interval(days => coalesce(p_extra_days, 0))
+  where ak.id = p_key_id
   returning * into v_key;
 
   if not found then raise exception 'key not found'; end if;
@@ -242,13 +237,13 @@ begin
     raise exception 'admin authentication failed';
   end if;
 
-  update public.access_keys
+  update public.access_keys as ak
   set device_fingerprint_hash = null,
       device_label = null,
       activated_at = null,
       last_validated_at = null,
-      reset_count = reset_count + 1
-  where id = p_key_id
+      reset_count = ak.reset_count + 1
+  where ak.id = p_key_id
   returning * into v_key;
 
   if not found then raise exception 'key not found'; end if;
@@ -320,4 +315,4 @@ alter table public.key_audit_log enable row level security;
 alter table public.admin_settings enable row level security;
 
 revoke all on public.access_keys, public.key_audit_log, public.admin_settings from anon, authenticated;
-grant execute on function public.admin_dashboard(text), public.admin_list_keys(text), public.admin_recent_events(text, integer), public.admin_create_key(text, text, integer, text), public.admin_update_key(text, uuid, text, timestamptz, integer, text), public.admin_reset_device(text, uuid), public.validate_access_key(text, text, text) to anon, authenticated;
+grant execute on function public.admin_dashboard(text), public.admin_list_keys(text), public.admin_recent_events(text, integer), public.admin_create_key(text, text, integer), public.admin_update_key(text, uuid, text, timestamptz, integer), public.admin_reset_device(text, uuid), public.validate_access_key(text, text, text) to anon, authenticated;
