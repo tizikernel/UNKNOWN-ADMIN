@@ -23,3 +23,8 @@
 - [x] Redimensionar y reorganizar UNKNOWN REMOTE y la pantalla de key para pantallas pequeñas.
 - [x] Verificar visualmente ambas interfaces en móvil y escritorio y ejecutar las pruebas.
 - [x] Sincronizar los ajustes responsivos y entregar los comandos de actualización de Surge.
+- [x] Compactar cabecera, navegación y tarjetas de UNKNOWN REMOTE para móvil según la referencia.
+- [x] Preservar las superficies de identidad, navegación y estado en oscuro dentro del modo blanco.
+- [x] Mostrar en SETTINGS un contador del tiempo restante de la key validada.
+- [x] Verificar en móvil la composición, el contador y las dos variantes de tema.
+- [ ] Sincronizar UNKNOWN REMOTE y entregar el comando de actualización de Surge.

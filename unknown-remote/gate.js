@@ -1,6 +1,7 @@
 (() => {
   const apiBase = String(window.UNKNOWN_REMOTE_API_BASE || "").replace(/\/$/, "");
   const keyStorage = "unknown_remote_access_key";
+  const expiryStorage = "unknown_remote_key_expiry";
   const deviceStorage = "unknown_remote_device_id";
 
   const style = document.createElement("style");
@@ -18,7 +19,11 @@
     .remote-gate-button:disabled { opacity: .65; cursor: wait; }
     .remote-gate-error { min-height: 20px; margin: 2px 0 0; color: #ff7687; font-size: 14px; }
     .remote-gate-footer { margin: 22px 0 0; color: #536177; font: 11px "DM Mono", monospace; }
+    .license-remaining { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 15px 17px; border: 1px solid rgba(45,129,255,.38); border-radius: 10px; background: linear-gradient(90deg, rgba(18,71,155,.18), rgba(7,12,23,.12)); }
+    .license-remaining p { margin: 0; color: #8fa6c7; font: 600 10px Orbitron, sans-serif; letter-spacing: .1em; }
+    .license-remaining strong { color: #7db4ff; font: 700 15px Rajdhani, sans-serif; letter-spacing: .04em; text-align: right; }
     @media (max-width: 600px) { .remote-gate { padding: 16px; align-items: center; } .remote-gate-card { padding: 25px 18px; } .remote-gate-title { font-size: 35px; } .remote-gate-copy { margin: 13px auto 20px; font-size: 15px; } .remote-gate-input { padding: 13px 10px; font-size: 13px; } .remote-gate-button { padding: 13px 10px; font-size: 11px; } }
+    @media (max-width: 600px) { .license-remaining { margin-top:12px; padding:12px 13px; } .license-remaining p { font-size:8px; } .license-remaining strong { font-size:13px; } }
   `;
   document.head.append(style);
 
@@ -50,6 +55,39 @@
     return ({ expired: "Esta key venció.", suspended: "Esta key está suspendida.", revoked: "Esta key fue revocada.", device_mismatch: "Esta key ya está vinculada a otro dispositivo.", not_found: "La key no existe." }[reason] || "La key no es válida.");
   }
 
+  function formatRemaining(expiresAt) {
+    const remaining = new Date(expiresAt).getTime() - Date.now();
+    if (!Number.isFinite(remaining)) return "VIGENCIA NO DISPONIBLE";
+    if (remaining <= 0) return "KEY VENCIDA";
+    const totalMinutes = Math.floor(remaining / 60000);
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    return days > 0 ? `${days}D ${hours}H ${minutes}M` : `${hours}H ${minutes}M`;
+  }
+
+  function installExpiryCounter(expiresAt) {
+    if (expiresAt) sessionStorage.setItem(expiryStorage, expiresAt);
+    const currentExpiry = () => sessionStorage.getItem(expiryStorage);
+    const renderCounter = () => {
+      const root = document.getElementById("root");
+      const settingsPanel = root?.querySelector(".settings-panel");
+      if (!settingsPanel || settingsPanel.querySelector(".license-remaining")) return;
+      const card = document.createElement("section");
+      card.className = "license-remaining";
+      card.innerHTML = `<p>TIEMPO RESTANTE</p><strong aria-live="polite">${formatRemaining(currentExpiry())}</strong>`;
+      settingsPanel.append(card);
+    };
+    const refreshCounter = () => {
+      document.querySelectorAll(".license-remaining strong").forEach((node) => { node.textContent = formatRemaining(currentExpiry()); });
+      renderCounter();
+    };
+    const root = document.getElementById("root");
+    if (root) new MutationObserver(refreshCounter).observe(root, { childList: true, subtree: true });
+    refreshCounter();
+    window.setInterval(refreshCounter, 60000);
+  }
+
   function showGate(message = "") {
     document.body.style.overflow = "hidden";
     let gate = document.getElementById("remote-license-gate");
@@ -74,6 +112,7 @@
         const result = await validateKey(keyCode);
         if (!result.valid) throw new Error(reasonMessage(result.reason));
         sessionStorage.setItem(keyStorage, keyCode);
+        sessionStorage.setItem(expiryStorage, result.expires_at || "");
         window.location.reload();
       } catch (validationError) {
         error.textContent = validationError.message || "No se pudo validar la key.";
@@ -91,12 +130,15 @@
       const result = await validateKey(savedKey);
       if (!result.valid) {
         sessionStorage.removeItem(keyStorage);
+        sessionStorage.removeItem(expiryStorage);
         return showGate(reasonMessage(result.reason));
       }
       document.getElementById("remote-license-gate")?.remove();
       document.body.style.overflow = "";
+      installExpiryCounter(result.expires_at);
     } catch {
       sessionStorage.removeItem(keyStorage);
+      sessionStorage.removeItem(expiryStorage);
       showGate("No se pudo conectar al validador de keys.");
     }
   }
