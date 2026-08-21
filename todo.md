@@ -15,3 +15,6 @@
 - [x] Generar y conservar un identificador de dispositivo local para respetar el vínculo de una key por dispositivo.
 - [ ] Probar acceso válido, rechazo de key inválida y vinculación de dispositivo.
 - [ ] Sincronizar la versión de UNKNOWN REMOTE y entregar el comando de actualización de Surge.
+- [x] Eliminar “Gestión de licencias” del panel administrativo estático publicado en Surge.
+- [x] Eliminar “ACCESO POR LICENCIA” de la pantalla de key de UNKNOWN REMOTE.
+- [ ] Comprobar los textos actualizados y sincronizarlos con GitHub.

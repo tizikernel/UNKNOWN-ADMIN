@@ -56,7 +56,7 @@
       gate.id = "remote-license-gate";
       document.body.append(gate);
     }
-    gate.innerHTML = `<main class="remote-gate"><section class="remote-gate-card"><p class="remote-gate-eyebrow">UNKNOWN TEAM</p><h1 class="remote-gate-title">REMOTE<br>ANDROID</h1><p class="remote-gate-copy">Ingresa una key activa para acceder.</p><form class="remote-gate-form" id="remote-key-form"><input class="remote-gate-input" id="remote-key" autocomplete="off" autocapitalize="characters" placeholder="KEY DE ACCESO" required><button class="remote-gate-button" type="submit">VALIDAR KEY</button><p class="remote-gate-error" id="remote-key-error">${message}</p></form><p class="remote-gate-footer">UNKNOWN TEAM · ACCESO POR LICENCIA</p></section></main>`;
+    gate.innerHTML = `<main class="remote-gate"><section class="remote-gate-card"><p class="remote-gate-eyebrow">UNKNOWN TEAM</p><h1 class="remote-gate-title">REMOTE<br>ANDROID</h1><p class="remote-gate-copy">Ingresa una key activa para acceder.</p><form class="remote-gate-form" id="remote-key-form"><input class="remote-gate-input" id="remote-key" autocomplete="off" autocapitalize="characters" placeholder="KEY DE ACCESO" required><button class="remote-gate-button" type="submit">VALIDAR KEY</button><p class="remote-gate-error" id="remote-key-error">${message}</p></form><p class="remote-gate-footer">UNKNOWN TEAM</p></section></main>`;
     const form = gate.querySelector("#remote-key-form");
     const input = gate.querySelector("#remote-key");
     const button = form.querySelector("button");
