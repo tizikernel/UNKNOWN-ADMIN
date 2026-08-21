@@ -85,7 +85,11 @@
     const root = document.getElementById("root");
     root?.addEventListener("click", () => window.setTimeout(updateCounter, 0));
     updateCounter();
-    window.setInterval(updateCounter, 60000);
+    const delayToNextMinute = 60000 - (Date.now() % 60000) + 25;
+    window.setTimeout(() => {
+      updateCounter();
+      window.setInterval(updateCounter, 60000);
+    }, delayToNextMinute);
   }
 
   function showGate(message = "") {

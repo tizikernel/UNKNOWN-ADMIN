@@ -33,3 +33,7 @@
 - [x] Simplificar la cabecera, navegación y tarjetas de UNKNOWN REMOTE en móvil.
 - [x] Verificar que SETTINGS, el contador y el modo blanco no producen errores.
 - [x] Sincronizar la corrección de estabilidad y móvil para Surge.
+- [x] Separar el logotipo y los textos de marca de la cabecera móvil de UNKNOWN REMOTE.
+- [x] Actualizar el contador de tiempo restante al abrir SETTINGS y cada minuto visible.
+- [x] Verificar visualmente la cabecera en móvil y la actualización del contador.
+- [ ] Sincronizar la corrección final de cabecera y contador para Surge.
