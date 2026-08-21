@@ -36,4 +36,4 @@
 - [x] Separar el logotipo y los textos de marca de la cabecera móvil de UNKNOWN REMOTE.
 - [x] Actualizar el contador de tiempo restante al abrir SETTINGS y cada minuto visible.
 - [x] Verificar visualmente la cabecera en móvil y la actualización del contador.
-- [ ] Sincronizar la corrección final de cabecera y contador para Surge.
+- [x] Sincronizar la corrección final de cabecera y contador para Surge.
