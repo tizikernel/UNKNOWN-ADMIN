@@ -1,0 +1,5 @@
+{
+  "project_id": "hdcrxemjvypfpfagrglv",
+  "name": "remove_key_notes",
+  "query": "alter table public.access_keys drop column if exists notes;"
+}
