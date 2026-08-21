@@ -18,6 +18,7 @@
     .remote-gate-button:disabled { opacity: .65; cursor: wait; }
     .remote-gate-error { min-height: 20px; margin: 2px 0 0; color: #ff7687; font-size: 14px; }
     .remote-gate-footer { margin: 22px 0 0; color: #536177; font: 11px "DM Mono", monospace; }
+    @media (max-width: 600px) { .remote-gate { padding: 16px; align-items: center; } .remote-gate-card { padding: 25px 18px; } .remote-gate-title { font-size: 35px; } .remote-gate-copy { margin: 13px auto 20px; font-size: 15px; } .remote-gate-input { padding: 13px 10px; font-size: 13px; } .remote-gate-button { padding: 13px 10px; font-size: 11px; } }
   `;
   document.head.append(style);
 
@@ -50,6 +51,7 @@
   }
 
   function showGate(message = "") {
+    document.body.style.overflow = "hidden";
     let gate = document.getElementById("remote-license-gate");
     if (!gate) {
       gate = document.createElement("div");
@@ -92,6 +94,7 @@
         return showGate(reasonMessage(result.reason));
       }
       document.getElementById("remote-license-gate")?.remove();
+      document.body.style.overflow = "";
     } catch {
       sessionStorage.removeItem(keyStorage);
       showGate("No se pudo conectar al validador de keys.");

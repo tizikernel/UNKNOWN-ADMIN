@@ -18,3 +18,8 @@
 - [x] Eliminar “Gestión de licencias” del panel administrativo estático publicado en Surge.
 - [x] Eliminar “ACCESO POR LICENCIA” de la pantalla de key de UNKNOWN REMOTE.
 - [x] Comprobar los textos actualizados y sincronizarlos con GitHub.
+- [x] Ajustar tipografías, espaciados y tamaños del panel administrativo para escritorio.
+- [x] Mejorar la navegación, tablas, tarjetas y modales del panel administrativo en móvil.
+- [x] Redimensionar y reorganizar UNKNOWN REMOTE y la pantalla de key para pantallas pequeñas.
+- [x] Verificar visualmente ambas interfaces en móvil y escritorio y ejecutar las pruebas.
+- [ ] Sincronizar los ajustes responsivos y entregar los comandos de actualización de Surge.

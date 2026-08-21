@@ -1,0 +1,73 @@
+@media (min-width: 781px) {
+  .shell { grid-template-columns: 214px minmax(0, 1fr); }
+  .sidebar { padding: 17px 10px; }
+  .side-brand { padding-bottom: 20px; }
+  .nav-btn { padding: 9px; font-size: 10px; }
+  .workspace { padding: 0 clamp(20px, 3vw, 44px) 32px; }
+  .topbar { height: 58px; }
+  .page-head { padding: 24px 0 18px; }
+  .page-head h1 { font-size: 26px; }
+  .grid-metrics { gap: 10px; }
+  .metric { min-height: 94px; padding: 14px; }
+  .metric .m-icon { width: 27px; height: 27px; margin-bottom: 8px; font-size: 13px; }
+  .metric strong { font-size: 22px; }
+  .card { margin-top: 12px; }
+  .card-head { padding: 13px 15px; }
+  .activity-row { padding: 10px 0; }
+  .data-table th { padding: 10px 14px; }
+  .data-table td { padding: 11px 14px; }
+}
+
+@media (max-width: 780px) {
+  .access-page { place-items: start; padding: clamp(28px, 11vh, 88px) 16px 24px; }
+  .auth-card { max-width: 430px; margin: 0 auto; padding: 21px 18px; border-radius: 12px; }
+  .auth-brand { justify-content: flex-start; margin: 2px 0 18px; }
+  .auth-brand img { width: 43px; height: 43px; border-radius: 10px; }
+  .auth-brand strong { font-size: 19px; }
+  .auth-brand small { font-size: 8px; }
+  .field { margin: 14px 0; }
+  .field input, .field select, .field textarea { padding: 12px; }
+  .primary { min-height: 44px; }
+  .workspace { padding: 0 13px 82px; }
+  .topbar { height: 55px; }
+  .crumb { font-size: 8px; }
+  .admin-badge { padding: 5px 7px; font-size: 7px; }
+  .page-head { flex-direction: row; align-items: flex-end; gap: 10px; padding: 20px 0 15px; }
+  .page-head h1 { font-size: 23px; }
+  .page-head .secondary { flex: 0 0 auto; padding: 9px 10px; font-size: 9px; }
+  .grid-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .metric { min-height: 88px; padding: 12px; }
+  .metric .m-icon { width: 25px; height: 25px; margin-bottom: 7px; font-size: 12px; }
+  .metric span { font-size: 9px; }
+  .metric strong { font-size: 20px; }
+  .card { margin-top: 10px; border-radius: 8px; }
+  .card-head { padding: 12px 13px; }
+  .activity { padding: 0 13px; }
+  .activity-row { grid-template-columns: 24px minmax(0, 1fr); gap: 7px; padding: 10px 0; }
+  .activity-row time { display: none; }
+  .activity-row b { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .activity-row small { font-size: 8px; }
+  .form-card { padding: 0 13px 14px; }
+  .data-table { min-width: 620px; }
+  .data-table th { padding: 10px 12px; }
+  .data-table td { padding: 11px 12px; }
+  .modal { align-items: end; padding: 0; background: rgba(0, 0, 0, .64); }
+  .modal-box { width: 100%; max-height: 86svh; overflow: auto; padding: 20px 17px 24px; border-radius: 14px 14px 0 0; }
+  .modal-actions { gap: 7px; margin-top: 16px; }
+  .modal-actions button { flex: 1; min-height: 43px; }
+  .mobile-nav button { padding: 8px 2px 7px; font-size: 8px; }
+  .mobile-nav i { margin-bottom: 2px; font-size: 17px; }
+}
+
+@media (max-width: 390px) {
+  .workspace { padding-left: 10px; padding-right: 10px; }
+  .topbar { height: 52px; }
+  .crumb { font-size: 7px; }
+  .admin-badge { font-size: 6px; }
+  .page-head h1 { font-size: 21px; }
+  .grid-metrics { gap: 7px; }
+  .metric { min-height: 82px; padding: 10px; }
+  .metric strong { font-size: 18px; }
+  .metric span { font-size: 8px; }
+  .auth-card { padding: 18px 15px; }
+}
