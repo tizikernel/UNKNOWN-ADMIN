@@ -40,4 +40,5 @@
 - [x] Añadir la sección CONECTAR a UNKNOWN REMOTE con emparejamiento, conexión, estado y desconexión ADB inalámbrica.
 - [x] Añadir el agente local de Termux con ejecución ADB sin shell y token obligatorio fuera de localhost.
 - [x] Añadir rutas protegidas de Render, generar el release ofuscado y verificar 12 pruebas.
+- [x] Enlazar WALL y BYPASS en UNKNOWN REMOTE con confirmación y secuencias cerradas del script original.
 - [ ] Publicar el release actualizado de UNKNOWN REMOTE en el dominio Surge del propietario.

@@ -31,6 +31,8 @@ Después vuelve a la pantalla principal de depuración inalámbrica, toma el pue
 
 La sección también ofrece **ACTUALIZAR ESTADO** y **DESCONECTAR**. El formulario no guarda el código de emparejamiento y el agente lo elimina de la salida antes de responder.
 
+Cuando el dispositivo está conectado, UNKNOWN REMOTE muestra **WALL** y **BYPASS**. WALL pide confirmación y ejecuta la secuencia fija del script original: mueve `files` a `fileslimpa`, descomprime el archivo de inyección y restaura `MReplays`. BYPASS pide confirmación y ejecuta la secuencia inversa: mueve `files` a `filessuja`, restaura `fileslimpa` a `files`, elimina `filessuja` y realiza la comprobación temporal de escritura. El agente no acepta scripts enviados por la interfaz ni comandos ADB arbitrarios.
+
 ## Rutas del agente
 
 | Método | Ruta | Función |
@@ -40,5 +42,7 @@ La sección también ofrece **ACTUALIZAR ESTADO** y **DESCONECTAR**. El formular
 | POST | `/remote/pair` | Recibe `host`, `pairingPort` y `pairingCode`. |
 | POST | `/remote/connect` | Recibe `host` y `connectPort`. |
 | POST | `/remote/disconnect` | Recibe `host` y `connectPort`. |
+| POST | `/remote/wall` | Ejecuta la secuencia fija WALL en el dispositivo ADB conectado. |
+| POST | `/remote/bypass` | Ejecuta la secuencia fija BYPASS en el dispositivo ADB conectado. |
 
 Todas las rutas requieren `Authorization: Bearer <WALL_AGENT_TOKEN>` cuando el agente no está limitado a localhost.

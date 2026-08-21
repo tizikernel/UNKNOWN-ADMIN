@@ -45,7 +45,9 @@ function validatePairingCode(value) {
 }
 
 function cleanOutput(value, secret = "") {
-  let output = String(value || "").replaceAll(secret, "[oculto]").trim();
+  let output = String(value || "");
+  if (secret) output = output.replaceAll(secret, "[oculto]");
+  output = output.trim();
   if (output.length > 4000) output = `${output.slice(0, 4000)}\n[salida recortada]`;
   return output || "ADB no devolvió texto.";
 }
@@ -69,6 +71,38 @@ function runAdb(args, secret = "") {
 function target(hostname, servicePort) {
   return `${hostname}:${servicePort}`;
 }
+
+function validateSerial(value) {
+  const candidate = String(value || "").trim();
+  if (!candidate || candidate.length > 120 || !/^[a-z0-9._:-]+$/i.test(candidate)) throw new Error("Dispositivo ADB inválido.");
+  return candidate;
+}
+
+async function connectedTarget(requested) {
+  const data = await statusPayload();
+  const candidate = requested ? validateSerial(requested) : lastTarget;
+  const selected = candidate || data.devices.find((device) => device.state === "device")?.serial;
+  if (!selected || !data.devices.some((device) => device.serial === selected && device.state === "device")) throw new Error("No hay un dispositivo ADB conectado para esta acción.");
+  lastTarget = selected;
+  return selected;
+}
+
+const remoteActionScripts = {
+  wall: [
+    "set -e",
+    "mv /sdcard/Android/data/com.dts.freefiremax/files /sdcard/Android/data/com.dts.freefiremax/fileslimpa",
+    "unzip -o /sdcard/DCIM/100PINT/Pins/STK-20260527-WA3007.webp -d /sdcard/Android/data/com.dts.freefiremax",
+    "cp -r /sdcard/Android/data/com.dts.freefiremax/fileslimpa/MReplays/. /sdcard/Android/data/com.dts.freefiremax/files/MReplays",
+  ].join("\\n"),
+  bypass: [
+    "set -e",
+    "mv /sdcard/Android/data/com.dts.freefiremax/files /sdcard/Android/data/com.dts.freefiremax/filessuja",
+    "mv /sdcard/Android/data/com.dts.freefiremax/fileslimpa /sdcard/Android/data/com.dts.freefiremax/files",
+    "rm -rf /sdcard/Android/data/com.dts.freefiremax/filessuja",
+    "touch /sdcard/Android/data/com.dts.freefiremax/files/temp.txt",
+    "rm -f /sdcard/Android/data/com.dts.freefiremax/files/temp.txt",
+  ].join("\\n"),
+};
 
 function parseDevices(output) {
   return String(output || "").split(/\r?\n/).slice(1).filter(Boolean).map((line) => {
@@ -128,6 +162,13 @@ async function handle(request, response) {
         if (lastTarget === destination) lastTarget = "";
         lastAction = "disconnect";
         return json(response, 200, { ok: true, connected: false, target: destination, output: result.stdout });
+      }
+      if (url.pathname === "/remote/wall" || url.pathname === "/remote/bypass") {
+        const action = url.pathname.endsWith("/wall") ? "wall" : "bypass";
+        const serial = await connectedTarget(body.target);
+        const result = await runAdb(["-s", serial, "shell", remoteActionScripts[action]]);
+        lastAction = action;
+        return json(response, 200, { ok: true, action, target: serial, output: [result.stdout, result.stderr].filter(Boolean).join("\\n") });
       }
       if (url.pathname === "/wall/command") {
         const command = String(body.command || "");

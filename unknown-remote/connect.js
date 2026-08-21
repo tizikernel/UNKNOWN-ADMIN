@@ -8,6 +8,7 @@
   const panelId = "unknown-connect-panel";
   const navButtonId = "unknown-connect-nav";
   const state = { open: false, busy: false, message: "", status: null };
+  const remoteActionPaths = { wall: "/api/remote/wall", bypass: "/api/remote/bypass" };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const saved = (key, fallback = "") => localStorage.getItem(key) || fallback;
@@ -53,6 +54,20 @@
   function setOutput(value) {
     const output = document.querySelector("[data-connect-output]");
     if (output) output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  }
+
+  function actionToast(message, error = false) {
+    let toast = document.getElementById("unknown-action-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "unknown-action-toast";
+      document.body.append(toast);
+    }
+    toast.textContent = message;
+    toast.dataset.error = error ? "true" : "false";
+    toast.classList.add("visible");
+    window.clearTimeout(Number(toast.dataset.timer || 0));
+    toast.dataset.timer = String(window.setTimeout(() => toast.classList.remove("visible"), 6000));
   }
 
   function setBusy(busy) {
@@ -147,6 +162,15 @@
       currentNav.insertBefore(button, bypass || null);
       button.addEventListener("click", () => setOpen(true));
     }
+    let wallButton = document.getElementById("unknown-wall-action");
+    if (!wallButton) {
+      wallButton = document.createElement("button");
+      wallButton.id = "unknown-wall-action";
+      wallButton.type = "button";
+      wallButton.className = "unknown-action-nav-button";
+      wallButton.innerHTML = `<span class="unknown-action-symbol" aria-hidden="true">W</span><span>WALL</span>`;
+      currentNav.insertBefore(wallButton, document.getElementById(navButtonId)?.nextSibling || null);
+    }
     return true;
   }
 
@@ -214,13 +238,38 @@
     catch (error) { updateStatus(null); setMessage(error.message, true); setOutput(error.message); }
   }
 
+  async function runRemoteAction(action) {
+    if (state.busy) return;
+    const label = action === "wall" ? "WALL" : "BYPASS";
+    const question = action === "wall"
+      ? "Se ejecutará la secuencia WALL sobre el dispositivo ADB conectado. ¿Confirmas la inyección?"
+      : "Se ejecutará la secuencia BYPASS para retirar WALL y restaurar los archivos. ¿Confirmas la retirada?";
+    if (!window.confirm(question)) return;
+    setBusy(true); actionToast(`${label}: ejecutando…`);
+    try {
+      const target = state.status?.target || "";
+      const data = await api(remoteActionPaths[action], { method: "POST", body: JSON.stringify({ target }) });
+      setOutput(data);
+      if (data.connected !== undefined || Array.isArray(data.devices)) updateStatus(data);
+      else if (data.target) updateStatus({ ...(state.status || {}), target: data.target, connected: true, lastAction: data.action });
+      actionToast(`${label}: operación completada en ${data.target || "el dispositivo ADB"}.`);
+    } catch (error) { setOutput(error.message); actionToast(`${label}: ${error.message}`, true); } finally { setBusy(false); }
+  }
+
   function bindNavigation() {
     const currentNav = nav();
     if (!currentNav || currentNav.dataset.unknownConnectBound === "true") return;
     currentNav.dataset.unknownConnectBound = "true";
     currentNav.addEventListener("click", (event) => {
       const clicked = event.target.closest("button");
-      if (clicked?.id !== navButtonId) setOpen(false);
+      if (!clicked) return;
+      if (clicked.id === "unknown-wall-action") {
+        event.preventDefault(); event.stopPropagation(); runRemoteAction("wall"); return;
+      }
+      if (clicked.textContent.trim().toUpperCase() === "BYPASS") {
+        event.preventDefault(); event.stopPropagation(); runRemoteAction("bypass"); return;
+      }
+      if (clicked.id !== navButtonId) setOpen(false);
     });
   }
 
