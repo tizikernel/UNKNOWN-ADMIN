@@ -31,7 +31,7 @@ begin
   if not public.admin_password_valid(p_admin_password) then raise exception 'admin authentication failed'; end if;
   if coalesce(p_extra_days,0)<0 or coalesce(p_extra_days,0)>3650 then raise exception 'extra days out of range'; end if;
   if p_status is not null and p_status not in ('active','suspended','revoked') then raise exception 'invalid status'; end if;
-  update public.access_keys set status=coalesce(p_status::public.key_status,status),expires_at=coalesce(p_expires_at,expires_at)+make_interval(days=>coalesce(p_extra_days,0)) where id=p_key_id returning * into v_key;
+  update public.access_keys as ak set status=coalesce(p_status::public.key_status,ak.status),expires_at=coalesce(p_expires_at,ak.expires_at)+make_interval(days=>coalesce(p_extra_days,0)) where ak.id=p_key_id returning * into v_key;
   if not found then raise exception 'key not found'; end if;
   if p_status='suspended' then v_event:='suspended'; end if;
   if p_status='revoked' then v_event:='revoked'; end if;
