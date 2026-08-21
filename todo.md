@@ -37,3 +37,7 @@
 - [x] Actualizar el contador de tiempo restante al abrir SETTINGS y cada minuto visible.
 - [x] Verificar visualmente la cabecera en móvil y la actualización del contador.
 - [x] Sincronizar la corrección final de cabecera y contador para Surge.
+- [x] Añadir la sección CONECTAR a UNKNOWN REMOTE con emparejamiento, conexión, estado y desconexión ADB inalámbrica.
+- [x] Añadir el agente local de Termux con ejecución ADB sin shell y token obligatorio fuera de localhost.
+- [x] Añadir rutas protegidas de Render, generar el release ofuscado y verificar 12 pruebas.
+- [ ] Publicar el release actualizado de UNKNOWN REMOTE en el dominio Surge del propietario.
