@@ -73,6 +73,8 @@
   function setBusy(busy) {
     state.busy = busy;
     document.querySelectorAll("#unknown-connect-panel button").forEach((button) => { button.disabled = busy; });
+    const wallSwitch = document.querySelector('button[role="switch"][aria-label="WALL"]');
+    if (wallSwitch) wallSwitch.disabled = busy;
   }
 
   function statusLabel(data) {
@@ -162,16 +164,27 @@
       currentNav.insertBefore(button, bypass || null);
       button.addEventListener("click", () => setOpen(true));
     }
-    let wallButton = document.getElementById("unknown-wall-action");
-    if (!wallButton) {
-      wallButton = document.createElement("button");
-      wallButton.id = "unknown-wall-action";
-      wallButton.type = "button";
-      wallButton.className = "unknown-action-nav-button";
-      wallButton.innerHTML = `<span class="unknown-action-symbol" aria-hidden="true">W</span><span>WALL</span>`;
-      currentNav.insertBefore(wallButton, document.getElementById(navButtonId)?.nextSibling || null);
-    }
     return true;
+  }
+
+  function wallSwitch() {
+    return [...document.querySelectorAll('button[role="switch"]')].find((button) => button.getAttribute("aria-label")?.trim().toUpperCase() === "WALL") || null;
+  }
+
+  function bindWallSwitch() {
+    const button = wallSwitch();
+    if (!button || button.dataset.unknownWallBound === "true") return;
+    button.dataset.unknownWallBound = "true";
+    button.addEventListener("click", (event) => {
+      if (button.dataset.unknownWallPermit === "true") {
+        delete button.dataset.unknownWallPermit;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const nextEnabled = button.getAttribute("aria-checked") !== "true";
+      runRemoteAction(nextEnabled ? "wall" : "bypass", button);
+    });
   }
 
   function ensurePanel() {
@@ -238,7 +251,7 @@
     catch (error) { updateStatus(null); setMessage(error.message, true); setOutput(error.message); }
   }
 
-  async function runRemoteAction(action) {
+  async function runRemoteAction(action, switchButton = null) {
     if (state.busy) return;
     const label = action === "wall" ? "WALL" : "BYPASS";
     const question = action === "wall"
@@ -253,6 +266,11 @@
       if (data.connected !== undefined || Array.isArray(data.devices)) updateStatus(data);
       else if (data.target) updateStatus({ ...(state.status || {}), target: data.target, connected: true, lastAction: data.action });
       actionToast(`${label}: operación completada en ${data.target || "el dispositivo ADB"}.`);
+      if (switchButton) {
+        setBusy(false);
+        switchButton.dataset.unknownWallPermit = "true";
+        switchButton.click();
+      }
     } catch (error) { setOutput(error.message); actionToast(`${label}: ${error.message}`, true); } finally { setBusy(false); }
   }
 
@@ -263,19 +281,13 @@
     currentNav.addEventListener("click", (event) => {
       const clicked = event.target.closest("button");
       if (!clicked) return;
-      if (clicked.id === "unknown-wall-action") {
-        event.preventDefault(); event.stopPropagation(); runRemoteAction("wall"); return;
-      }
-      if (clicked.textContent.trim().toUpperCase() === "BYPASS") {
-        event.preventDefault(); event.stopPropagation(); runRemoteAction("bypass"); return;
-      }
       if (clicked.id !== navButtonId) setOpen(false);
     });
   }
 
   function install() {
     if (!ensureNav()) return;
-    ensurePanel(); bindNavigation();
+    ensurePanel(); bindNavigation(); bindWallSwitch();
   }
 
   window.addEventListener("load", () => {
