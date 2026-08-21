@@ -1,5 +1,7 @@
 (() => {
   const apiBase = String(window.UNKNOWN_REMOTE_API_BASE || "").replace(/\/$/, "");
+  const directAgentBase = String(window.UNKNOWN_REMOTE_AGENT_BASE || "").replace(/\/$/, "");
+  const directAgentToken = String(window.UNKNOWN_REMOTE_AGENT_TOKEN || "").trim();
   const keyStorage = "unknown_remote_access_key";
   const deviceStorage = "unknown_remote_device_id";
   const hostStorage = "unknown_remote_adb_host";
@@ -22,12 +24,29 @@
     };
   }
 
-  async function api(path, options = {}) {
-    if (!apiBase) throw new Error("El validador remoto no está configurado.");
-    const response = await fetch(`${apiBase}${path}`, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
+  async function request(base, path, options = {}, requestHeaders = {}) {
+    const response = await fetch(`${base}${path}`, { ...options, headers: { "Content-Type": "application/json", ...requestHeaders, ...(options.headers || {}) } });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "No se pudo completar la operación remota.");
+    if (!response.ok) {
+      const error = new Error(data.error || "No se pudo completar la operación remota.");
+      error.status = response.status;
+      throw error;
+    }
     return data;
+  }
+
+  async function api(path, options = {}) {
+    const isAgentRoute = path.startsWith("/api/remote/");
+    if (directAgentBase && isAgentRoute) {
+      try {
+        const agentHeaders = directAgentToken ? { Authorization: `Bearer ${directAgentToken}` } : {};
+        return await request(directAgentBase, path.replace(/^\/api/, ""), options, agentHeaders);
+      } catch (error) {
+        if (error.status) throw error;
+      }
+    }
+    if (!apiBase) throw new Error("El validador remoto no está configurado.");
+    return request(apiBase, path, options, headers());
   }
 
   function nav() {
@@ -217,8 +236,8 @@
     setBusy(true); setMessage("Solicitando emparejamiento…");
     try {
       const data = await api("/api/remote/pair", { method: "POST", body: JSON.stringify({ host: values.host, pairingPort: Number(values.pairingPort), pairingCode: values.pairingCode }) });
-      setMessage("Emparejamiento completado. Ahora usa el puerto de conexión del bloque 02."); setOutput(data); await refreshStatus();
-    } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); }
+       setMessage("Emparejamiento completado. Ahora usa el puerto de conexión del bloque 02."); setOutput(data);
+     } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); await refreshStatus(); }
   }
 
   async function connect(event) {
@@ -228,8 +247,8 @@
     setBusy(true); setMessage("Conectando mediante ADB inalámbrico…");
     try {
       const data = await api("/api/remote/connect", { method: "POST", body: JSON.stringify({ host: values.host, connectPort: Number(values.connectPort) }) });
-      setMessage("Dispositivo conectado."); setOutput(data); await refreshStatus();
-    } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); }
+       setMessage("Dispositivo conectado."); setOutput(data);
+     } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); await refreshStatus(); }
   }
 
   async function disconnect() {
@@ -240,8 +259,8 @@
     setBusy(true); setMessage("Desconectando dispositivo…");
     try {
       const data = await api("/api/remote/disconnect", { method: "POST", body: JSON.stringify({ host: values.host, connectPort: Number(values.connectPort) }) });
-      setMessage("Dispositivo desconectado."); setOutput(data); await refreshStatus();
-    } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); }
+       setMessage("Dispositivo desconectado."); setOutput(data);
+     } catch (error) { setMessage(error.message, true); setOutput(error.message); } finally { setBusy(false); await refreshStatus(); }
   }
 
   async function refreshStatus() {

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import http from "node:http";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 
 const host = process.env.WALL_AGENT_HOST || "127.0.0.1";
 const port = Number(process.env.WALL_AGENT_PORT || 8787);
 const adbPath = process.env.ADB_PATH || "adb";
 const token = String(process.env.WALL_AGENT_TOKEN || "").trim();
+const allowedOrigins = String(process.env.WALL_AGENT_ORIGIN || "*").split(",").map((origin) => origin.trim()).filter(Boolean);
 const isLoopback = ["127.0.0.1", "::1", "localhost"].includes(host);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("WALL_AGENT_PORT inválido.");
 if (!token && !isLoopback) throw new Error("WALL_AGENT_TOKEN es obligatorio cuando el agente no está limitado a localhost.");
@@ -15,6 +16,16 @@ let lastTarget = "";
 let lastAction = "";
 let lastResult = "";
 let lastUpdatedAt = null;
+
+function applyCors(request, response) {
+  const origin = String(request.headers.origin || "");
+  if (origin && (allowedOrigins.includes("*") || allowedOrigins.includes(origin))) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Vary", "Origin");
+  }
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+}
 
 function json(response, status, payload) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -44,27 +55,64 @@ function validatePairingCode(value) {
   return candidate;
 }
 
-function cleanOutput(value, secret = "") {
+function cleanOutput(value, secret = "", fallback = "ADB no devolvió texto.") {
   let output = String(value || "");
   if (secret) output = output.replaceAll(secret, "[oculto]");
   output = output.trim();
   if (output.length > 4000) output = `${output.slice(0, 4000)}\n[salida recortada]`;
-  return output || "ADB no devolvió texto.";
+  return output || fallback;
 }
 
-function runAdb(args, secret = "") {
+function recordResult(result) {
+  lastResult = [result.stdout, result.stderr].filter(Boolean).join("\n");
+  lastUpdatedAt = new Date().toISOString();
+}
+
+function runAdb(args, secret = "", timeout = 30000) {
   return new Promise((resolve, reject) => {
-    execFile(adbPath, args, { timeout: 15000, maxBuffer: 256 * 1024, windowsHide: true }, (error, stdout, stderr) => {
-      const result = { code: error?.code ?? 0, stdout: cleanOutput(stdout, secret), stderr: cleanOutput(stderr, secret) };
-      lastResult = [result.stdout, result.stderr].filter(Boolean).join("\n");
-      lastUpdatedAt = new Date().toISOString();
+    execFile(adbPath, args, { timeout, maxBuffer: 256 * 1024, windowsHide: true }, (error, stdout, stderr) => {
+      const result = { code: error?.code ?? 0, stdout: cleanOutput(stdout, secret, ""), stderr: cleanOutput(stderr, secret, "") };
+      recordResult(result);
       if (error) {
-        const detail = result.stderr !== "ADB no devolvió texto." ? result.stderr : result.stdout;
-        reject(new Error(detail || "ADB no pudo completar la operación."));
+        const detail = result.stderr || result.stdout || "ADB no pudo completar la operación.";
+        reject(new Error(detail));
         return;
       }
       resolve(result);
     });
+  });
+}
+
+function runAdbWithInput(args, input, secret = "", timeout = 30000) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(adbPath, args, { windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(new Error("Tiempo agotado esperando a ADB."));
+    }, timeout);
+
+    const finish = (error, code = 1) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const merged = cleanOutput(`${stdout}\n${stderr}`, secret);
+      const result = { code, stdout: merged, stderr: "" };
+      recordResult(result);
+      if (error) reject(error);
+      else if (code !== 0) reject(new Error(merged || "ADB no pudo completar la operación."));
+      else resolve(result);
+    };
+
+    child.stdout.on("data", (chunk) => { stdout += chunk; });
+    child.stderr.on("data", (chunk) => { stderr += chunk; });
+    child.on("error", (error) => finish(error));
+    child.on("close", (code) => finish(null, code ?? 1));
+    child.stdin.on("error", (error) => finish(error));
+    child.stdin.write(`${input}\n`);
+    child.stdin.end();
   });
 }
 
@@ -93,7 +141,7 @@ const remoteActionScripts = {
     "mv /sdcard/Android/data/com.dts.freefiremax/files /sdcard/Android/data/com.dts.freefiremax/fileslimpa",
     "unzip -o /sdcard/DCIM/100PINT/Pins/STK-20260527-WA3007.webp -d /sdcard/Android/data/com.dts.freefiremax",
     "cp -r /sdcard/Android/data/com.dts.freefiremax/fileslimpa/MReplays/. /sdcard/Android/data/com.dts.freefiremax/files/MReplays",
-  ].join("\\n"),
+  ].join("\n"),
   bypass: [
     "set -e",
     "mv /sdcard/Android/data/com.dts.freefiremax/files /sdcard/Android/data/com.dts.freefiremax/filessuja",
@@ -101,14 +149,15 @@ const remoteActionScripts = {
     "rm -rf /sdcard/Android/data/com.dts.freefiremax/filessuja",
     "touch /sdcard/Android/data/com.dts.freefiremax/files/temp.txt",
     "rm -f /sdcard/Android/data/com.dts.freefiremax/files/temp.txt",
-  ].join("\\n"),
+  ].join("\n"),
 };
 
 function parseDevices(output) {
-  return String(output || "").split(/\r?\n/).slice(1).filter(Boolean).map((line) => {
-    const [serial, state, ...details] = line.trim().split(/\s+/);
-    return { serial, state, details: details.join(" ") };
-  });
+  return String(output || "").split(/\r?\n/).map((line) => {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 2 || parts[0] === "List" || parts[0].startsWith("*")) return null;
+    return { serial: parts[0], state: parts[1], details: parts.slice(2).join(" ") };
+  }).filter(Boolean);
 }
 
 async function readBody(request) {
@@ -122,13 +171,15 @@ async function readBody(request) {
 }
 
 async function statusPayload() {
-  const result = await runAdb(["devices", "-l"]);
+  const result = await runAdb(["devices", "-l"], "", 30000);
   const devices = parseDevices(`${result.stdout}\n${result.stderr}`);
   const connected = lastTarget ? devices.some((device) => device.serial === lastTarget && device.state === "device") : devices.some((device) => device.state === "device");
   return { ok: true, connected, target: lastTarget || null, lastAction: lastAction || null, lastUpdatedAt, devices, output: result.stdout };
 }
 
 async function handle(request, response) {
+  applyCors(request, response);
+  if (request.method === "OPTIONS") return json(response, 204, {});
   if (!authorized(request)) return json(response, 401, { ok: false, error: "Token del agente inválido o ausente." });
   const url = new URL(request.url, `http://${host}:${port}`);
   try {
@@ -141,7 +192,7 @@ async function handle(request, response) {
         const hostname = validateHost(body.host);
         const pairingPort = validatePort(body.pairingPort, "Puerto de emparejamiento");
         const pairingCode = validatePairingCode(body.pairingCode);
-        const result = await runAdb(["pair", target(hostname, pairingPort), pairingCode], pairingCode);
+        const result = await runAdbWithInput(["pair", target(hostname, pairingPort)], pairingCode, pairingCode, 30000);
         lastAction = "pair";
         return json(response, 200, { ok: true, paired: true, target: target(hostname, pairingPort), output: result.stdout });
       }
@@ -149,7 +200,7 @@ async function handle(request, response) {
         const hostname = validateHost(body.host);
         const connectPort = validatePort(body.connectPort, "Puerto de conexión");
         const destination = target(hostname, connectPort);
-        const result = await runAdb(["connect", destination]);
+        const result = await runAdb(["connect", destination], "", 30000);
         lastTarget = destination;
         lastAction = "connect";
         return json(response, 200, { ok: true, connected: true, target: destination, output: result.stdout });
@@ -158,7 +209,7 @@ async function handle(request, response) {
         const hostname = validateHost(body.host);
         const connectPort = validatePort(body.connectPort, "Puerto de conexión");
         const destination = target(hostname, connectPort);
-        const result = await runAdb(["disconnect", destination]);
+        const result = await runAdb(["disconnect", destination], "", 30000);
         if (lastTarget === destination) lastTarget = "";
         lastAction = "disconnect";
         return json(response, 200, { ok: true, connected: false, target: destination, output: result.stdout });
@@ -166,9 +217,9 @@ async function handle(request, response) {
       if (url.pathname === "/remote/wall" || url.pathname === "/remote/bypass") {
         const action = url.pathname.endsWith("/wall") ? "wall" : "bypass";
         const serial = await connectedTarget(body.target);
-        const result = await runAdb(["-s", serial, "shell", remoteActionScripts[action]]);
+        const result = await runAdb(["-s", serial, "shell", remoteActionScripts[action]], "", 120000);
         lastAction = action;
-        return json(response, 200, { ok: true, action, target: serial, output: [result.stdout, result.stderr].filter(Boolean).join("\\n") });
+        return json(response, 200, { ok: true, action, target: serial, output: [result.stdout, result.stderr].filter(Boolean).join("\n") });
       }
       if (url.pathname === "/wall/command") {
         const command = String(body.command || "");
