@@ -4,104 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#07060b" />
-    <title>UNKNOWN TEAM · Panel de claves</title>
+    <title>UNKNOWN TEAM · Gestión de licencias</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
-  <body>
-    <main class="app-shell">
-      <section id="login-view" class="login-view">
-        <div class="login-brand"><img src="/unknown-team.jpg" alt="UNKNOWN TEAM" /><span>SISTEMA DE LICENCIAS</span></div>
-        <div class="access-stage">
-          <div class="access-intro">
-            <p class="eyebrow">ACCESO RESTRINGIDO</p>
-            <h1>UNKNOWN<br /><em>TEAM</em></h1>
-            <p>Centro de control privado para administrar claves, dispositivos y actividad de tu equipo.</p>
-            <div class="access-notes"><span>●</span> Protección por dispositivo <span>●</span> Registro de actividad</div>
-          </div>
-          <div class="login-panel">
-            <div class="login-panel-head"><div class="shield-mark">UT</div><div><p class="eyebrow">PANEL PRIVADO</p><h2>Iniciar sesión</h2></div></div>
-            <form id="login-form">
-              <label for="password">Contraseña de administrador</label>
-              <input id="password" name="password" type="password" minlength="16" autocomplete="current-password" placeholder="Ingresa tu contraseña" required />
-              <button type="submit" class="primary login-button">Entrar al panel <span>→</span></button>
-              <p id="login-error" class="form-error" role="alert"></p>
-            </form>
-            <p class="login-caption">UNKNOWN TEAM · Gestión de accesos</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="dashboard-view" class="dashboard-view hidden">
-        <aside class="sidebar">
-          <div class="sidebar-brand"><img src="/unknown-team.jpg" alt="UNKNOWN TEAM" /><div><strong>UNKNOWN<br />TEAM</strong><span>GESTIÓN DE LICENCIAS</span></div></div>
-          <p class="side-label">PANEL PRINCIPAL</p>
-          <nav>
-            <button class="nav-item active" data-section="overview"><i>◈</i> Resumen</button>
-            <button class="nav-item" data-section="keys"><i>⌁</i> Generar claves</button>
-            <button class="nav-item" data-section="logs"><i>≡</i> Actividad</button>
-          </nav>
-          <div class="sidebar-note"><span class="online-dot"></span> Backend protegido<br /><small>Vínculo único por dispositivo</small></div>
-          <button id="logout" class="logout">↪ Cerrar sesión</button>
-        </aside>
-
-        <div class="workspace">
-          <header class="workspace-header">
-            <div class="crumb"><span>UNKNOWN TEAM</span><b>/</b><span>PANEL ADMIN</span></div>
-            <div class="top-actions"><span class="admin-pill"><i></i> ADMINISTRADOR</span><button id="logout-top" class="top-logout">Salir</button></div>
-          </header>
-          <div class="workspace-title"><div><p class="eyebrow">CENTRO DE CONTROL</p><h2 id="page-title">Resumen general</h2><p class="subcopy">Gestiona las licencias y los dispositivos autorizados de UNKNOWN TEAM.</p></div><button id="new-key" class="primary key-action"><span>＋</span> Generar clave</button></div>
-
-          <section id="overview" class="page-section active">
-            <div id="metrics" class="metrics-grid"></div>
-            <div class="overview-lower">
-              <div class="section-card quick-card">
-                <div class="card-head"><div><p class="eyebrow">ACCESO RÁPIDO</p><h3>Operaciones de licencias</h3></div></div>
-                <div class="quick-actions"><button id="new-key-inline" class="quick-action"><span class="quick-icon">＋</span><span><b>Emitir nueva clave</b><small>Selecciona 1, 7 o 30 días de duración.</small></span><i>→</i></button><button class="quick-action" data-section-shortcut="keys"><span class="quick-icon">⌁</span><span><b>Gestionar claves</b><small>Edita, extiende, suspende o restablece dispositivos.</small></span><i>→</i></button></div>
-              </div>
-              <div class="section-card activity-card"><div class="card-head"><div><p class="eyebrow">AUDITORÍA</p><h3>Actividad reciente</h3></div><button class="text-button" data-section-shortcut="logs">Ver todo</button></div><div id="recent-events" class="event-list"></div></div>
-            </div>
-          </section>
-
-          <section id="keys" class="page-section">
-            <div class="section-card table-card">
-              <div class="card-head"><div><p class="eyebrow">INVENTARIO</p><h3>Claves emitidas</h3><p>Una clave solo puede activarse en un dispositivo hasta que la restablezcas.</p></div><button id="refresh-keys" class="secondary">↻ Actualizar</button></div>
-              <div class="table-wrap"><table><thead><tr><th>Clave</th><th>Estado</th><th>Duración</th><th>Dispositivo</th><th>Vence</th><th>Acción</th></tr></thead><tbody id="keys-table"></tbody></table></div>
-            </div>
-          </section>
-
-          <section id="logs" class="page-section">
-            <div class="section-card table-card"><div class="card-head"><div><p class="eyebrow">TRAZABILIDAD</p><h3>Registro de actividad</h3><p>Emisiones, vínculos de dispositivo, cambios y validaciones.</p></div><button id="refresh-events" class="secondary">↻ Actualizar</button></div><div id="events-table" class="event-list full"></div></div>
-          </section>
-        </div>
-      </section>
-    </main>
-
-    <dialog id="key-modal">
-      <form id="key-form" method="dialog">
-        <div class="modal-head"><div><p class="eyebrow">UNKNOWN TEAM</p><h3>Emitir nueva clave</h3></div><button type="button" class="icon-button" data-close>×</button></div>
-        <label for="duration">Duración</label>
-        <select id="duration" name="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30">30 días</option></select>
-        <label for="prefix">Prefijo opcional</label><input id="prefix" name="prefix" maxlength="8" placeholder="UNKNOWN" />
-        <label for="notes">Nota interna</label><textarea id="notes" name="notes" maxlength="500" placeholder="Nombre o referencia interna"></textarea>
-        <p id="key-error" class="form-error" role="alert"></p>
-        <div class="modal-actions"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" class="primary">Generar clave</button></div>
-      </form>
-    </dialog>
-
-    <dialog id="edit-modal">
-      <form id="edit-form" method="dialog">
-        <div class="modal-head"><div><p class="eyebrow">GESTIÓN DE LICENCIA</p><h3 id="edit-key-code"></h3></div><button type="button" class="icon-button" data-close>×</button></div>
-        <input id="edit-id" type="hidden" />
-        <label for="edit-status">Estado</label><select id="edit-status"><option value="active">Activa</option><option value="suspended">Suspendida</option><option value="revoked">Revocada</option></select>
-        <label for="edit-days">Agregar días</label><input id="edit-days" type="number" min="0" max="3650" value="0" />
-        <label for="edit-notes">Nota interna</label><textarea id="edit-notes" maxlength="500"></textarea>
-        <p id="edit-error" class="form-error" role="alert"></p>
-        <div class="modal-actions"><button id="reset-device" type="button" class="secondary">Restablecer dispositivo</button><button type="submit" class="primary">Guardar cambios</button></div>
-      </form>
-    </dialog>
-    <script src="/app.js"></script>
-  </body>
+  <body><div id="app"></div><script src="/app.js"></script></body>
 </html>
