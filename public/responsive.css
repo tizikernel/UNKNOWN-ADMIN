@@ -71,3 +71,9 @@
   .metric span { font-size: 8px; }
   .auth-card { padding: 18px 15px; }
 }
+
+@media (max-width: 780px) {
+  .wall-hero { flex-direction: column; }
+  .wall-connection { min-width: 0; }
+  .wall-grid { grid-template-columns: 1fr; }
+}
