@@ -27,4 +27,4 @@
 - [x] Preservar las superficies de identidad, navegación y estado en oscuro dentro del modo blanco.
 - [x] Mostrar en SETTINGS un contador del tiempo restante de la key validada.
 - [x] Verificar en móvil la composición, el contador y las dos variantes de tema.
-- [ ] Sincronizar UNKNOWN REMOTE y entregar el comando de actualización de Surge.
+- [x] Sincronizar UNKNOWN REMOTE y entregar el comando de actualización de Surge.
