@@ -17,4 +17,4 @@
 - [ ] Sincronizar la versión de UNKNOWN REMOTE y entregar el comando de actualización de Surge.
 - [x] Eliminar “Gestión de licencias” del panel administrativo estático publicado en Surge.
 - [x] Eliminar “ACCESO POR LICENCIA” de la pantalla de key de UNKNOWN REMOTE.
-- [ ] Comprobar los textos actualizados y sincronizarlos con GitHub.
+- [x] Comprobar los textos actualizados y sincronizarlos con GitHub.
