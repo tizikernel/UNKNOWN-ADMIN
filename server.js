@@ -13,21 +13,43 @@ const app = express();
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const sessions = new Map();
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
+const frontendOrigin = (process.env.FRONTEND_ORIGIN || "").replace(/\/$/, "");
+const usesCrossSiteFrontend = Boolean(frontendOrigin);
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: usesCrossSiteFrontend || process.env.NODE_ENV === "production",
+  sameSite: usesCrossSiteFrontend ? "none" : "lax",
+  maxAge: SESSION_TTL_MS,
+  path: "/",
+};
 
 app.disable("x-powered-by");
+app.use((request, response, next) => {
+  const origin = request.get("origin");
+  if (origin && origin === frontendOrigin) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    response.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,OPTIONS");
+    response.append("Vary", "Origin");
+    if (request.method === "OPTIONS") return response.sendStatus(204);
+  }
+  next();
+});
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static("public", { extensions: ["html"] }));
 
 function readCookies(request) { return Object.fromEntries((request.headers.cookie || "").split(";").map((part) => part.trim().split("=")).filter(([key, value]) => key && value)); }
 function timingSafeMatch(value, expected) { const source = Buffer.from(String(value || "")); const target = Buffer.from(expected); return source.length === target.length && crypto.timingSafeEqual(source, target); }
 function createSession() { const token = crypto.randomBytes(32).toString("base64url"); sessions.set(token, Date.now() + SESSION_TTL_MS); return token; }
-function requireAdmin(request, response, next) { const token = readCookies(request).unknown_team_admin; const expiration = token && sessions.get(token); if (!expiration || expiration < Date.now()) { if (token) sessions.delete(token); return response.status(401).json({ error: "Sesión de administrador requerida." }); } next(); }
+function getSessionToken(request) { const authorization = request.get("authorization") || ""; return authorization.startsWith("Bearer ") ? authorization.slice(7) : readCookies(request).unknown_team_admin; }
+function requireAdmin(request, response, next) { const token = getSessionToken(request); const expiration = token && sessions.get(token); if (!expiration || expiration < Date.now()) { if (token) sessions.delete(token); return response.status(401).json({ error: "Sesión de administrador requerida." }); } next(); }
 async function rpc(name, args = {}) { const { data, error } = await supabase.rpc(name, args); if (error) { console.error(`[Supabase RPC] ${name}:`, error.message); throw new Error(error.message); } return data; }
 function adminArgs(args = {}) { return { p_admin_password: process.env.ADMIN_PASSWORD, ...args }; }
 
 app.get("/api/health", (_request, response) => response.json({ ok: true, service: "unknown-team-admin" }));
-app.post("/api/auth/login", (request, response) => { if (!timingSafeMatch(request.body?.password, process.env.ADMIN_PASSWORD)) return response.status(401).json({ error: "Contraseña incorrecta." }); const session = createSession(); response.cookie("unknown_team_admin", session, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: SESSION_TTL_MS, path: "/" }); response.json({ ok: true }); });
-app.post("/api/auth/logout", (request, response) => { const token = readCookies(request).unknown_team_admin; if (token) sessions.delete(token); response.clearCookie("unknown_team_admin", { path: "/" }); response.json({ ok: true }); });
+app.post("/api/auth/login", (request, response) => { if (!timingSafeMatch(request.body?.password, process.env.ADMIN_PASSWORD)) return response.status(401).json({ error: "Contraseña incorrecta." }); const session = createSession(); response.cookie("unknown_team_admin", session, sessionCookieOptions); response.json({ ok: true, sessionToken: request.get("origin") === frontendOrigin ? session : undefined }); });
+app.post("/api/auth/logout", (request, response) => { const token = getSessionToken(request); if (token) sessions.delete(token); response.clearCookie("unknown_team_admin", sessionCookieOptions); response.json({ ok: true }); });
 app.get("/api/dashboard", requireAdmin, async (_request, response, next) => { try { response.json(await rpc("admin_dashboard", adminArgs())); } catch (error) { next(error); } });
 app.get("/api/keys", requireAdmin, async (_request, response, next) => { try { response.json(await rpc("admin_list_keys", adminArgs())); } catch (error) { next(error); } });
 app.get("/api/events", requireAdmin, async (request, response, next) => { try { const limit = Math.min(Math.max(Number(request.query.limit) || 100, 1), 250); response.json(await rpc("admin_recent_events", adminArgs({ p_limit: limit }))); } catch (error) { next(error); } });
