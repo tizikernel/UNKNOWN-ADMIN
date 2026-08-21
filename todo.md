@@ -32,4 +32,4 @@
 - [x] Reemplazar el contador reactivo inestable por una integración segura con la key validada.
 - [x] Simplificar la cabecera, navegación y tarjetas de UNKNOWN REMOTE en móvil.
 - [x] Verificar que SETTINGS, el contador y el modo blanco no producen errores.
-- [ ] Sincronizar la corrección de estabilidad y móvil para Surge.
+- [x] Sincronizar la corrección de estabilidad y móvil para Surge.
