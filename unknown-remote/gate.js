@@ -69,23 +69,23 @@
   function installExpiryCounter(expiresAt) {
     if (expiresAt) sessionStorage.setItem(expiryStorage, expiresAt);
     const currentExpiry = () => sessionStorage.getItem(expiryStorage);
-    const renderCounter = () => {
+    const updateCounter = () => {
       const root = document.getElementById("root");
       const settingsPanel = root?.querySelector(".settings-panel");
-      if (!settingsPanel || settingsPanel.querySelector(".license-remaining")) return;
-      const card = document.createElement("section");
-      card.className = "license-remaining";
-      card.innerHTML = `<p>TIEMPO RESTANTE</p><strong aria-live="polite">${formatRemaining(currentExpiry())}</strong>`;
-      settingsPanel.append(card);
-    };
-    const refreshCounter = () => {
-      document.querySelectorAll(".license-remaining strong").forEach((node) => { node.textContent = formatRemaining(currentExpiry()); });
-      renderCounter();
+      if (!settingsPanel) return;
+      let card = settingsPanel.querySelector(".license-remaining");
+      if (!card) {
+        card = document.createElement("section");
+        card.className = "license-remaining";
+        card.innerHTML = `<p>TIEMPO RESTANTE</p><strong aria-live="polite"></strong>`;
+        settingsPanel.append(card);
+      }
+      card.querySelector("strong").textContent = formatRemaining(currentExpiry());
     };
     const root = document.getElementById("root");
-    if (root) new MutationObserver(refreshCounter).observe(root, { childList: true, subtree: true });
-    refreshCounter();
-    window.setInterval(refreshCounter, 60000);
+    root?.addEventListener("click", () => window.setTimeout(updateCounter, 0));
+    updateCounter();
+    window.setInterval(updateCounter, 60000);
   }
 
   function showGate(message = "") {

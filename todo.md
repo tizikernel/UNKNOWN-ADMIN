@@ -28,3 +28,8 @@
 - [x] Mostrar en SETTINGS un contador del tiempo restante de la key validada.
 - [x] Verificar en móvil la composición, el contador y las dos variantes de tema.
 - [x] Sincronizar UNKNOWN REMOTE y entregar el comando de actualización de Surge.
+- [x] Reproducir y eliminar el fallo al abrir SETTINGS en UNKNOWN REMOTE.
+- [x] Reemplazar el contador reactivo inestable por una integración segura con la key validada.
+- [x] Simplificar la cabecera, navegación y tarjetas de UNKNOWN REMOTE en móvil.
+- [x] Verificar que SETTINGS, el contador y el modo blanco no producen errores.
+- [ ] Sincronizar la corrección de estabilidad y móvil para Surge.
