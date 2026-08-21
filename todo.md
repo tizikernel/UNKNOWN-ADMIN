@@ -10,3 +10,8 @@
 - [x] Crear una carpeta de frontend estático del panel configurada para consumir la API de Render.
 - [ ] Verificar inicio de sesión, resumen, gestión de claves y cierre de sesión desde el dominio Surge.
 - [ ] Sincronizar y entregar el comando de publicación del panel en Surge.
+- [x] Permitir la validación pública de UNKNOWN REMOTE desde su origen de Surge restringido.
+- [x] Mostrar una pantalla de key en UNKNOWN REMOTE y bloquear el panel hasta validar una licencia vigente.
+- [x] Generar y conservar un identificador de dispositivo local para respetar el vínculo de una key por dispositivo.
+- [ ] Probar acceso válido, rechazo de key inválida y vinculación de dispositivo.
+- [ ] Sincronizar la versión de UNKNOWN REMOTE y entregar el comando de actualización de Surge.

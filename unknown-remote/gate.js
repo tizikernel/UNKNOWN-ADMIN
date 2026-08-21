@@ -1,0 +1,102 @@
+(() => {
+  const apiBase = String(window.UNKNOWN_REMOTE_API_BASE || "").replace(/\/$/, "");
+  const keyStorage = "unknown_remote_access_key";
+  const deviceStorage = "unknown_remote_device_id";
+
+  const style = document.createElement("style");
+  style.textContent = `
+    #remote-license-gate { position: fixed; inset: 0; z-index: 2147483647; overflow: auto; }
+    .remote-gate { min-height: 100%; display: grid; place-items: center; padding: 22px; box-sizing: border-box; background: radial-gradient(circle at 20% 18%, rgba(0,103,255,.19), transparent 34%), #050506; color: #f5f8ff; font-family: Rajdhani, system-ui, sans-serif; }
+    .remote-gate-card { width: min(100%, 430px); border: 1px solid rgba(71,139,255,.38); background: linear-gradient(145deg, rgba(12,15,22,.98), rgba(5,5,6,.98)); box-shadow: 0 0 40px rgba(0,102,255,.14); padding: 34px; text-align: center; }
+    .remote-gate-eyebrow { color: #438bff; font: 600 12px Orbitron, sans-serif; letter-spacing: .18em; margin: 0 0 14px; }
+    .remote-gate-title { margin: 0; font: 600 clamp(30px, 8vw, 45px)/.95 "Bebas Neue", sans-serif; letter-spacing: .06em; }
+    .remote-gate-copy { margin: 16px auto 24px; max-width: 290px; color: #9ea9ba; font-size: 16px; }
+    .remote-gate-form { display: grid; gap: 12px; }
+    .remote-gate-input { width: 100%; box-sizing: border-box; border: 1px solid #25334c; background: #090b0f; color: #fff; padding: 15px 14px; text-align: center; text-transform: uppercase; letter-spacing: .08em; font: 600 15px "DM Mono", monospace; outline: none; }
+    .remote-gate-input:focus { border-color: #438bff; box-shadow: 0 0 0 3px rgba(67,139,255,.13); }
+    .remote-gate-button { border: 1px solid #438bff; background: #0f56cc; color: #fff; padding: 14px; cursor: pointer; font: 600 13px Orbitron, sans-serif; letter-spacing: .1em; }
+    .remote-gate-button:disabled { opacity: .65; cursor: wait; }
+    .remote-gate-error { min-height: 20px; margin: 2px 0 0; color: #ff7687; font-size: 14px; }
+    .remote-gate-footer { margin: 22px 0 0; color: #536177; font: 11px "DM Mono", monospace; }
+  `;
+  document.head.append(style);
+
+  function deviceFingerprint() {
+    let value = localStorage.getItem(deviceStorage);
+    if (!value) {
+      value = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem(deviceStorage, value);
+    }
+    return value;
+  }
+
+  function deviceLabel() {
+    return `Web · ${navigator.platform || "dispositivo"}`.slice(0, 120);
+  }
+
+  async function validateKey(keyCode) {
+    const response = await fetch(`${apiBase}/api/validate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keyCode, deviceFingerprint: deviceFingerprint(), deviceLabel: deviceLabel() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.reason || "No se pudo validar la key.");
+    return data;
+  }
+
+  function reasonMessage(reason) {
+    return ({ expired: "Esta key venció.", suspended: "Esta key está suspendida.", revoked: "Esta key fue revocada.", device_mismatch: "Esta key ya está vinculada a otro dispositivo.", not_found: "La key no existe." }[reason] || "La key no es válida.");
+  }
+
+  function showGate(message = "") {
+    let gate = document.getElementById("remote-license-gate");
+    if (!gate) {
+      gate = document.createElement("div");
+      gate.id = "remote-license-gate";
+      document.body.append(gate);
+    }
+    gate.innerHTML = `<main class="remote-gate"><section class="remote-gate-card"><p class="remote-gate-eyebrow">UNKNOWN TEAM</p><h1 class="remote-gate-title">REMOTE<br>ANDROID</h1><p class="remote-gate-copy">Ingresa una key activa para acceder.</p><form class="remote-gate-form" id="remote-key-form"><input class="remote-gate-input" id="remote-key" autocomplete="off" autocapitalize="characters" placeholder="KEY DE ACCESO" required><button class="remote-gate-button" type="submit">VALIDAR KEY</button><p class="remote-gate-error" id="remote-key-error">${message}</p></form><p class="remote-gate-footer">UNKNOWN TEAM · ACCESO POR LICENCIA</p></section></main>`;
+    const form = gate.querySelector("#remote-key-form");
+    const input = gate.querySelector("#remote-key");
+    const button = form.querySelector("button");
+    const error = gate.querySelector("#remote-key-error");
+    input.focus();
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const keyCode = input.value.trim().toUpperCase();
+      button.disabled = true;
+      button.textContent = "VALIDANDO…";
+      error.textContent = "";
+      try {
+        const result = await validateKey(keyCode);
+        if (!result.valid) throw new Error(reasonMessage(result.reason));
+        sessionStorage.setItem(keyStorage, keyCode);
+        window.location.reload();
+      } catch (validationError) {
+        error.textContent = validationError.message || "No se pudo validar la key.";
+      } finally {
+        button.disabled = false;
+        button.textContent = "VALIDAR KEY";
+      }
+    });
+  }
+
+  async function start() {
+    const savedKey = sessionStorage.getItem(keyStorage);
+    if (!savedKey) return showGate();
+    try {
+      const result = await validateKey(savedKey);
+      if (!result.valid) {
+        sessionStorage.removeItem(keyStorage);
+        return showGate(reasonMessage(result.reason));
+      }
+      document.getElementById("remote-license-gate")?.remove();
+    } catch {
+      sessionStorage.removeItem(keyStorage);
+      showGate("No se pudo conectar al validador de keys.");
+    }
+  }
+
+  window.addEventListener("load", start, { once: true });
+})();

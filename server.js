@@ -14,6 +14,8 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANO
 const sessions = new Map();
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
 const frontendOrigin = (process.env.FRONTEND_ORIGIN || "").replace(/\/$/, "");
+const remoteOrigin = (process.env.REMOTE_ORIGIN || "").replace(/\/$/, "");
+const allowedOrigins = new Set([frontendOrigin, remoteOrigin].filter(Boolean));
 const usesCrossSiteFrontend = Boolean(frontendOrigin);
 const sessionCookieOptions = {
   httpOnly: true,
@@ -26,7 +28,7 @@ const sessionCookieOptions = {
 app.disable("x-powered-by");
 app.use((request, response, next) => {
   const origin = request.get("origin");
-  if (origin && origin === frontendOrigin) {
+  if (origin && allowedOrigins.has(origin)) {
     response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Access-Control-Allow-Credentials", "true");
     response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
