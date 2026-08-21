@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0a0c12" />
+    <title>Key Admin Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section id="login-view" class="login-view">
+        <div class="login-panel">
+          <div class="brand-mark">K</div>
+          <p class="eyebrow">CONTROL DE ACCESO</p>
+          <h1>Key Admin<br />Console</h1>
+          <p class="login-copy">Gestiona claves, activaciones por dispositivo y auditoría desde un único espacio privado.</p>
+          <form id="login-form">
+            <label for="password">Contraseña de administrador</label>
+            <input id="password" name="password" type="password" minlength="16" autocomplete="current-password" required />
+            <button type="submit">Entrar al panel</button>
+            <p id="login-error" class="form-error" role="alert"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="dashboard-view" class="dashboard-view hidden">
+        <aside class="sidebar">
+          <div class="sidebar-brand"><span>K</span><strong>KEY<br />ADMIN</strong></div>
+          <nav>
+            <button class="nav-item active" data-section="overview">Resumen</button>
+            <button class="nav-item" data-section="keys">Claves</button>
+            <button class="nav-item" data-section="logs">Registro</button>
+          </nav>
+          <button id="logout" class="logout">Cerrar sesión</button>
+        </aside>
+
+        <div class="workspace">
+          <header class="workspace-header">
+            <div><p class="eyebrow">PANEL PRIVADO</p><h2 id="page-title">Resumen</h2></div>
+            <button id="new-key" class="primary">+ Generar clave</button>
+          </header>
+
+          <section id="overview" class="page-section active">
+            <div id="metrics" class="metrics-grid"></div>
+            <div class="section-card activity-card"><div class="card-head"><h3>Actividad reciente</h3><button class="text-button" data-open="logs">Ver registro</button></div><div id="recent-events" class="event-list"></div></div>
+          </section>
+
+          <section id="keys" class="page-section">
+            <div class="section-card table-card">
+              <div class="card-head"><div><h3>Claves emitidas</h3><p>Una activación por dispositivo; el reset libera la clave para otro teléfono.</p></div><button id="refresh-keys" class="secondary">Actualizar</button></div>
+              <div class="table-wrap"><table><thead><tr><th>Clave</th><th>Estado</th><th>Duración</th><th>Dispositivo</th><th>Vence</th><th></th></tr></thead><tbody id="keys-table"></tbody></table></div>
+            </div>
+          </section>
+
+          <section id="logs" class="page-section">
+            <div class="section-card table-card"><div class="card-head"><div><h3>Registro de auditoría</h3><p>Emisión, activación, reset, cambios y validaciones.</p></div><button id="refresh-events" class="secondary">Actualizar</button></div><div id="events-table" class="event-list full"></div></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="key-modal">
+      <form id="key-form" method="dialog">
+        <div class="modal-head"><div><p class="eyebrow">NUEVA CLAVE</p><h3>Emitir acceso</h3></div><button type="button" class="icon-button" data-close>×</button></div>
+        <label for="duration">Duración</label>
+        <select id="duration" name="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30">30 días</option></select>
+        <label for="prefix">Prefijo opcional</label><input id="prefix" name="prefix" maxlength="8" placeholder="KAC" />
+        <label for="notes">Nota interna</label><textarea id="notes" name="notes" maxlength="500" placeholder="Cliente o referencia"></textarea>
+        <p id="key-error" class="form-error" role="alert"></p>
+        <div class="modal-actions"><button type="button" class="secondary" data-close>Cancelar</button><button type="submit" class="primary">Generar</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="edit-modal">
+      <form id="edit-form" method="dialog">
+        <div class="modal-head"><div><p class="eyebrow">GESTIÓN DE CLAVE</p><h3 id="edit-key-code"></h3></div><button type="button" class="icon-button" data-close>×</button></div>
+        <input id="edit-id" type="hidden" />
+        <label for="edit-status">Estado</label><select id="edit-status"><option value="active">Activa</option><option value="suspended">Suspendida</option><option value="revoked">Revocada</option></select>
+        <label for="edit-days">Agregar días</label><input id="edit-days" type="number" min="0" max="3650" value="0" />
+        <label for="edit-notes">Nota interna</label><textarea id="edit-notes" maxlength="500"></textarea>
+        <p id="edit-error" class="form-error" role="alert"></p>
+        <div class="modal-actions"><button id="reset-device" type="button" class="secondary">Resetear dispositivo</button><button type="submit" class="primary">Guardar cambios</button></div>
+      </form>
+    </dialog>
+    <script src="/app.js"></script>
+  </body>
+</html>
