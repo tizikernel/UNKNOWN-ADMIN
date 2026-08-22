@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import http from "node:http";
 import { execFile, spawn } from "node:child_process";
+import { runOriginalWall } from "./original-wall-engine.mjs";
 
 const host = process.env.WALL_AGENT_HOST || "127.0.0.1";
 const port = Number(process.env.WALL_AGENT_PORT || 8787);
@@ -12,6 +13,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("WALL_A
 if (!token && !isLoopback) throw new Error("WALL_AGENT_TOKEN es obligatorio cuando el agente no está limitado a localhost.");
 
 const allowedWallCommands = new Set(["devices", "check-status", "send", "check-ffrtc", "burla-ffrtc"]);
+const wallOperationCommands = new Set(["devices", "send", "check-status", "check-ffrtc", "burla-ffrtc"]);
 let lastTarget = "";
 let lastAction = "";
 let lastResult = "";
@@ -135,6 +137,24 @@ async function connectedTarget(requested) {
   return selected;
 }
 
+function oneOf(value, label, choices, fallback) {
+  const candidate = value === undefined || value === null || value === "" ? fallback : String(value);
+  if (!choices.includes(candidate)) throw new Error(`${label} inválido.`);
+  return candidate;
+}
+
+function wallOptions(value) {
+  const options = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  return {
+    mode: oneOf(options.mode, "Modo WALL", ["auto", "mixed", "adb_adb"], "auto"),
+    localVersion: oneOf(options.localVersion, "Versión local", ["normal", "max"], "normal"),
+    targetVersion: oneOf(options.targetVersion, "Versión destino", ["normal", "max"], "normal"),
+    sourceVersion: oneOf(options.sourceVersion, "Versión origen", ["normal", "max"], "normal"),
+    sourceRole: oneOf(options.sourceRole, "Rol de origen", ["local", "remote"], "remote"),
+    remoteId: options.remoteId ? validateSerial(options.remoteId) : "",
+  };
+}
+
 const remoteActionScripts = {
   wall: [
     "set -e",
@@ -224,8 +244,11 @@ async function handle(request, response) {
       if (url.pathname === "/wall/command") {
         const command = String(body.command || "");
         if (!allowedWallCommands.has(command)) return json(response, 400, { ok: false, error: "Comando WALL no permitido." });
-        if (command === "devices" || command === "check-status") return json(response, 200, await statusPayload());
-        return json(response, 501, { ok: false, error: `El agente local aún no implementa ${command}; usa CONECTAR para ADB inalámbrico.` });
+        if (!wallOperationCommands.has(command)) return json(response, 400, { ok: false, error: "Comando WALL no permitido." });
+        const options = wallOptions(body.options);
+        const result = await runOriginalWall(command, options);
+        lastAction = command;
+        return json(response, 200, { ok: true, action: command, output: result.output, code: result.code });
       }
     }
     return json(response, 404, { ok: false, error: "Ruta no encontrada." });
