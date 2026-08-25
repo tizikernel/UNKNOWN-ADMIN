@@ -1,4 +1,4 @@
-const state = { dashboard: null, keys: [], events: [], view: "overview", wall: { configured: false, connected: false, message: "" } };
+const state = { dashboard: null, keys: [], events: [], view: "overview" };
 const apiBase = String(window.UNKNOWN_ADMIN_API_BASE || "").replace(/\/$/, "");
 let sessionToken = sessionStorage.getItem("unknown_admin_session") || "";
 const $ = (selector) => document.querySelector(selector);
@@ -31,11 +31,6 @@ async function refresh() {
   state.events = events;
 }
 
-async function loadWallStatus() {
-  try { state.wall = await api("/api/wall/status"); }
-  catch (error) { state.wall = { configured: false, connected: false, message: error.message }; }
-}
-
 function renderLogin() {
   $("#app").innerHTML = `<main class="access-page"><section class="auth-card"><div class="auth-brand">${brand()}<div><strong>UNKNOWN TEAM</strong><small>ADMINISTRACIÓN DE CLAVES</small></div></div><h1 style="font-size:22px;margin:0 0 6px">Panel de administración</h1><form id="login-form"><label class="field"><span>Contraseña</span><input id="password" type="password" autocomplete="current-password" required></label><button class="primary full" type="submit">Entrar →</button><p id="login-error" class="auth-error"></p></form></section></main>`;
   $("#login-form").addEventListener("submit", login);
@@ -52,7 +47,7 @@ async function login(event) {
   } catch (error) { $("#login-error").textContent = error.message; }
 }
 
-function navItems() { return [["overview", "▦", "Resumen"], ["create", "⚿", "Crear"], ["manage", "☷", "Gestionar"], ["activity", "◉", "Actividad"], ["wall", "W", "WALL"], ["menu", "≡", "Menú"]]; }
+function navItems() { return [["overview", "▦", "Resumen"], ["create", "⚿", "Crear"], ["manage", "☷", "Gestionar"], ["activity", "◉", "Actividad"], ["menu", "≡", "Menú"]]; }
 
 function renderPanel() {
   $("#app").innerHTML = `<main class="shell"><aside class="sidebar"><div class="side-brand">${brand()}<div><b>UNKNOWN<br>TEAM</b><span>ADMINISTRACIÓN DE CLAVES</span></div></div><p class="side-caption">PANEL</p><nav class="side-nav">${navItems().map(([id, icon, label]) => `<button class="nav-btn ${state.view === id ? "active" : ""}" data-view="${id}"><i>${icon}</i>${label}</button>`).join("")}</nav><div class="side-profile"><div class="profile-row"><span class="avatar">U</span><div><b>Administrador</b></div></div><button id="logout" class="side-logout">↪ Cerrar sesión</button></div></aside><section class="workspace"><header class="topbar"><span class="crumb"><b>UNKNOWN TEAM</b> / ADMIN</span><span class="admin-badge">● SEGURO</span></header><div id="view"></div></section><nav class="mobile-nav">${navItems().map(([id, icon, label]) => `<button class="${state.view === id ? "active" : ""}" data-view="${id}"><i>${icon}</i>${label}</button>`).join("")}</nav></main>`;
@@ -65,10 +60,9 @@ function head(title, action = "") { return `<div class="page-head"><div><p class
 function metric(icon, label, value, variant = "", accent = "") { return `<article class="metric ${variant}"><span class="m-icon">${icon}</span><span>${label}</span><strong class="${accent}">${value ?? 0}</strong></article>`; }
 
 function renderView() {
-  const renderers = { overview: renderOverview, create: renderCreate, manage: renderManage, activity: renderActivity, wall: renderWall, menu: renderMenu };
+  const renderers = { overview: renderOverview, create: renderCreate, manage: renderManage, activity: renderActivity, menu: renderMenu };
   $("#view").innerHTML = (renderers[state.view] || renderOverview)();
   bindView();
-  if (state.view === "wall" && state.wall.message === "") loadWallStatus().then(() => { if (state.view === "wall") renderPanel(); });
 }
 
 function renderOverview() {
@@ -90,35 +84,13 @@ function renderManage() {
 
 function renderActivity() { return head("Actividad", `<button id="refresh" class="secondary">↻ Actualizar</button>`) + activityCard("Registro"); }
 
-function wallStateLabel() {
-  if (state.wall.connected) return "AGENTE CONECTADO";
-  if (state.wall.configured) return "AGENTE NO DISPONIBLE";
-  return "AGENTE NO CONFIGURADO";
-}
-
-function renderWall() {
-  const message = state.wall.message || "Configura WALL_AGENT_URL en Render para conectar esta consola con el agente que ejecuta WALL en Termux.";
-  return head("WALL", `<span class="wall-state ${state.wall.connected ? "online" : "offline"}">${wallStateLabel()}</span>`) + `<section class="wall-hero card"><div><p class="eyebrow">WALL PRIVATE</p><h2>UNKNOWN TEAM</h2><p>Consola de operaciones para consultar dispositivos y ejecutar acciones permitidas desde el agente WALL.</p></div><div class="wall-connection"><span class="connection-dot ${state.wall.connected ? "online" : ""}"></span><div><b>${state.wall.connected ? "Conexión activa" : "Conexión pendiente"}</b><small>${escape(message)}</small></div></div></section><section class="wall-grid"><article class="card wall-card"><p class="eyebrow">DISPOSITIVOS</p><h2>Estado de conexión</h2><p>Consulta los teléfonos visibles para el agente y verifica el enlace ADB.</p><button class="primary" data-wall-command="devices">Consultar dispositivos</button></article><article class="card wall-card"><p class="eyebrow">VERIFICACIÓN</p><h2>Diagnóstico</h2><p>Comprueba el estado de claves, FFRTC y la disponibilidad del flujo WALL.</p><div class="wall-actions"><button class="secondary" data-wall-command="check-status">Estado</button><button class="secondary" data-wall-command="check-ffrtc">FFRTC</button></div></article><article class="card wall-card"><p class="eyebrow">TRANSFERENCIA</p><h2>Operaciones</h2><p>Ejecuta desde esta consola las operaciones del script original para transferir o revisar los archivos de replay.</p><div class="wall-actions"><button class="secondary" data-wall-command="send">Enviar replay</button><button class="secondary" data-wall-command="burla-ffrtc">Burlar FFRTC</button></div></article></section><section class="card wall-console-card"><div class="card-head"><div><p class="eyebrow">SALIDA DEL AGENTE</p><h2>Consola</h2></div><button id="wall-refresh" class="secondary">↻ Actualizar</button></div><pre id="wall-console">Aún no se ha ejecutado ninguna operación.</pre></section>`;
-}
-
 function renderMenu() { return head("Configuración") + `<section class="card"><div class="info-list"><div class="info-line"><b>Administrador</b></div><div class="info-line"><button id="logout-main" class="secondary danger">↪ Cerrar sesión</button></div></div></section>`; }
 
 function bindView() {
   $("#key-form")?.addEventListener("submit", createKey);
   $("#refresh")?.addEventListener("click", async () => { await refresh(); renderPanel(); });
-  $("#wall-refresh")?.addEventListener("click", async () => { await loadWallStatus(); renderPanel(); });
   $("#logout-main")?.addEventListener("click", logout);
   document.querySelectorAll("[data-edit]").forEach((button) => button.addEventListener("click", () => openKeyEditor(button.dataset.edit)));
-  document.querySelectorAll("[data-wall-command]").forEach((button) => button.addEventListener("click", () => runWallCommand(button.dataset.wallCommand)));
-}
-
-async function runWallCommand(command) {
-  const consoleBox = $("#wall-console");
-  if (consoleBox) consoleBox.textContent = `Ejecutando ${command}...`;
-  try {
-    const result = await api("/api/wall/command", { method: "POST", body: JSON.stringify({ command, options: {} }) });
-    if (consoleBox) consoleBox.textContent = typeof result.output === "string" ? result.output : JSON.stringify(result, null, 2);
-  } catch (error) { if (consoleBox) consoleBox.textContent = `Error: ${error.message}`; }
 }
 
 async function createKey(event) {

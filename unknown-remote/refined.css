@@ -37,7 +37,6 @@
   .reference-footer p { display: none; }
   .setting-row { min-height: 108px; padding: 15px 17px; }
   .button-group button { min-height: 36px; font-size: .72rem; }
-  .bypass-panel { min-height: 124px; }
 }
 
 @media (max-width: 430px) {

@@ -10,7 +10,6 @@
   const panelId = "unknown-connect-panel";
   const navButtonId = "unknown-connect-nav";
   const state = { open: false, busy: false, message: "", status: null };
-  const remoteActionPaths = { wall: "/api/remote/wall", bypass: "/api/remote/bypass" };
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const saved = (key, fallback = "") => localStorage.getItem(key) || fallback;
@@ -75,25 +74,9 @@
     if (output) output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
   }
 
-  function actionToast(message, error = false) {
-    let toast = document.getElementById("unknown-action-toast");
-    if (!toast) {
-      toast = document.createElement("div");
-      toast.id = "unknown-action-toast";
-      document.body.append(toast);
-    }
-    toast.textContent = message;
-    toast.dataset.error = error ? "true" : "false";
-    toast.classList.add("visible");
-    window.clearTimeout(Number(toast.dataset.timer || 0));
-    toast.dataset.timer = String(window.setTimeout(() => toast.classList.remove("visible"), 6000));
-  }
-
   function setBusy(busy) {
     state.busy = busy;
     document.querySelectorAll("#unknown-connect-panel button").forEach((button) => { button.disabled = busy; });
-    const wallSwitch = document.querySelector('button[role="switch"][aria-label="WALL"]');
-    if (wallSwitch) wallSwitch.disabled = busy;
   }
 
   function statusLabel(data) {
@@ -179,31 +162,11 @@
       button.type = "button";
       button.className = "unknown-connect-nav-button";
       button.innerHTML = `<span class="unknown-connect-symbol" aria-hidden="true">ADB</span><span>CONECTAR</span>`;
-      const bypass = Array.from(currentNav.querySelectorAll("button")).find((item) => item.textContent.trim().toUpperCase() === "BYPASS");
-      currentNav.insertBefore(button, bypass || null);
+      const navigationButtons = currentNav.querySelectorAll("button");
+      currentNav.insertBefore(button, navigationButtons[navigationButtons.length - 1] || null);
       button.addEventListener("click", () => setOpen(true));
     }
     return true;
-  }
-
-  function wallSwitch() {
-    return [...document.querySelectorAll('button[role="switch"]')].find((button) => button.getAttribute("aria-label")?.trim().toUpperCase() === "WALL") || null;
-  }
-
-  function bindWallSwitch() {
-    const button = wallSwitch();
-    if (!button || button.dataset.unknownWallBound === "true") return;
-    button.dataset.unknownWallBound = "true";
-    button.addEventListener("click", (event) => {
-      if (button.dataset.unknownWallPermit === "true") {
-        delete button.dataset.unknownWallPermit;
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      const nextEnabled = button.getAttribute("aria-checked") !== "true";
-      runRemoteAction(nextEnabled ? "wall" : "bypass", button);
-    });
   }
 
   function ensurePanel() {
@@ -270,29 +233,6 @@
     catch (error) { updateStatus(null); setMessage(error.message, true); setOutput(error.message); }
   }
 
-  async function runRemoteAction(action, switchButton = null) {
-    if (state.busy) return;
-    const label = action === "wall" ? "WALL" : "BYPASS";
-    const question = action === "wall"
-      ? "Se ejecutará la secuencia WALL sobre el dispositivo ADB conectado. ¿Confirmas la inyección?"
-      : "Se ejecutará la secuencia BYPASS para retirar WALL y restaurar los archivos. ¿Confirmas la retirada?";
-    if (!window.confirm(question)) return;
-    setBusy(true); actionToast(`${label}: ejecutando…`);
-    try {
-      const target = state.status?.target || "";
-      const data = await api(remoteActionPaths[action], { method: "POST", body: JSON.stringify({ target }) });
-      setOutput(data);
-      if (data.connected !== undefined || Array.isArray(data.devices)) updateStatus(data);
-      else if (data.target) updateStatus({ ...(state.status || {}), target: data.target, connected: true, lastAction: data.action });
-      actionToast(`${label}: operación completada en ${data.target || "el dispositivo ADB"}.`);
-      if (switchButton) {
-        setBusy(false);
-        switchButton.dataset.unknownWallPermit = "true";
-        switchButton.click();
-      }
-    } catch (error) { setOutput(error.message); actionToast(`${label}: ${error.message}`, true); } finally { setBusy(false); }
-  }
-
   function bindNavigation() {
     const currentNav = nav();
     if (!currentNav || currentNav.dataset.unknownConnectBound === "true") return;
@@ -306,7 +246,7 @@
 
   function install() {
     if (!ensureNav()) return;
-    ensurePanel(); bindNavigation(); bindWallSwitch();
+    ensurePanel(); bindNavigation();
   }
 
   window.addEventListener("load", () => {

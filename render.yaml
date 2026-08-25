@@ -13,7 +13,7 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      - key: WALL_AGENT_URL
+      - key: REMOTE_AGENT_URL
         sync: false
-      - key: WALL_AGENT_TOKEN
+      - key: REMOTE_AGENT_TOKEN
         sync: false
