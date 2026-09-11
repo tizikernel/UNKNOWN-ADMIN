@@ -75,7 +75,7 @@ function activityCard(title) {
 }
 
 function renderCreate() {
-  return head("Crear clave") + `<div class="generate-grid"><section class="card"><div class="card-head"><div><h2>⚿ Nueva clave CS2</h2><small>Acceso protegido para Counter-Strike 2</small></div></div><form id="key-form" class="form-card"><label class="field"><span>Producto</span><input value="CS2 · Counter-Strike 2" disabled></label><label class="field"><span>Duración</span><select id="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30" selected>30 días</option></select></label><label class="field"><span>Prefijo</span><input id="prefix" maxlength="8" value="CS2" placeholder="CS2"></label><button class="primary full" type="submit">Generar key CS2 →</button><p id="key-error" class="auth-error"></p></form></section></div>`;
+  return head("Crear clave") + `<div class="generate-grid"><section class="card"><div class="card-head"><div><h2>⚿ Nueva clave</h2><small>Genera keys para cualquiera de tus productos</small></div></div><form id="key-form" class="form-card"><label class="field"><span>Producto</span><select id="product"><option value="REMOTE" selected>Proyecto anterior</option><option value="CS2">CS2 · Counter-Strike 2</option></select></label><label class="field"><span>Duración</span><select id="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30" selected>30 días</option></select></label><label class="field"><span>Prefijo</span><input id="prefix" maxlength="8" placeholder="UNKNOWN"></label><button class="primary full" type="submit">Generar key →</button><p id="key-error" class="auth-error"></p></form></section></div>`;
 }
 
 function renderManage() {
@@ -95,7 +95,7 @@ function bindView() {
 
 async function createKey(event) {
   event.preventDefault();
-  try { const key = await api("/api/keys", { method: "POST", body: JSON.stringify({ product: "CS2", durationDays: Number($("#duration").value), prefix: $("#prefix").value }) }); await refresh(); openResult(key); }
+  try { const key = await api("/api/keys", { method: "POST", body: JSON.stringify({ product: $("#product").value, durationDays: Number($("#duration").value), prefix: $("#prefix").value }) }); await refresh(); openResult(key); }
   catch (error) { $("#key-error").textContent = error.message; }
 }
 
