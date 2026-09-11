@@ -75,7 +75,7 @@ function activityCard(title) {
 }
 
 function renderCreate() {
-  return head("Crear clave") + `<div class="generate-grid"><section class="card"><div class="card-head"><div><h2>⚿ Nueva clave</h2></div></div><form id="key-form" class="form-card"><select id="product"><option value="REMOTE" selected>REMOTE</option><option value="CS2">CS2</option></select><label class="field"><span>Duración</span><select id="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30" selected>30 días</option></select></label><button class="primary full" type="submit">Generar key →</button><p id="key-error" class="auth-error"></p></form></section></div>`;
+  return head("Crear clave") + `<div class="generate-grid"><section class="card"><div class="card-head"><div><h2>⚿ Nueva clave</h2></div></div><form id="key-form" class="form-card"><label class="field"><select id="product"><option value="REMOTE" selected>REMOTE</option><option value="CS2">CS2</option></select></label><label class="field"><span>Duración</span><select id="duration"><option value="1">1 día</option><option value="7">7 días</option><option value="30" selected>30 días</option></select></label><button class="primary full" type="submit">Generar key →</button><p id="key-error" class="auth-error"></p></form></section></div>`;
 }
 
 function renderManage() {
