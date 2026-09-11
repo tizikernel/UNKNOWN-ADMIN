@@ -46,7 +46,7 @@ as $$
 declare v public.app_versions;
 begin
   if not public.admin_password_valid(p_admin_password) then raise exception 'admin authentication failed'; end if;
-  if p_version !~ '^[0-9]+\\.[0-9]+\\.[0-9]+$' then raise exception 'invalid semantic version'; end if;
+  if p_version !~ '^[0-9]+\.[0-9]+\.[0-9]+$' then raise exception 'invalid semantic version'; end if;
   if p_version_code < 0 or p_minimum_supported_code < 0 then raise exception 'invalid version code'; end if;
   if p_sha256 is not null and lower(p_sha256) !~ '^[a-f0-9]{64}$' then raise exception 'invalid executable sha256'; end if;
   if p_updater_sha256 is not null and lower(p_updater_sha256) !~ '^[a-f0-9]{64}$' then raise exception 'invalid updater sha256'; end if;
