@@ -52,7 +52,7 @@
   }
 
   function reasonMessage(reason) {
-    return ({ expired: "Esta key venció.", suspended: "Esta key está suspendida.", revoked: "Esta key fue revocada.", device_mismatch: "Esta key ya está vinculada a otro dispositivo.", not_found: "La key no existe." }[reason] || "La key no es válida.");
+    return ({ expired: "Esta key venció.", suspended: "Esta key está suspendida.", revoked: "Esta key fue revocada.", device_mismatch: "Esta key ya está vinculada a otro dispositivo.", device_already_bound: "Este dispositivo ya está vinculado a otra key. Usa la key original o pide restablecerla.", not_found: "La key no existe." }[reason] || "La key no es válida.");
   }
 
   function formatRemaining(expiresAt) {

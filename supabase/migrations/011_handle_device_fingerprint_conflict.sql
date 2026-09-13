@@ -1,0 +1,80 @@
+create or replace function public.validate_access_key(
+  p_product text,
+  p_key_code text,
+  p_device_fingerprint text,
+  p_device_label text default null
+)
+returns table (valid boolean, reason text, key_id uuid, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_key public.access_keys;
+  v_hash text;
+  v_label text := nullif(trim(p_device_label), '');
+begin
+  if upper(trim(p_product)) <> 'CS2' then
+    return query select false, 'unsupported_product', null::uuid, null::timestamptz;
+    return;
+  end if;
+
+  v_hash := encode(extensions.digest(convert_to(p_device_fingerprint, 'UTF8'), 'sha256'::text), 'hex');
+  select * into v_key
+  from public.access_keys
+  where product = 'CS2' and key_code = upper(trim(p_key_code))
+  for update;
+
+  if not found then
+    return query select false, 'not_found', null::uuid, null::timestamptz;
+    return;
+  end if;
+  if v_key.status <> 'active' then
+    return query select false, v_key.status::text, v_key.id, v_key.expires_at;
+    return;
+  end if;
+  if v_key.expires_at <= now() then
+    update public.access_keys set status = 'expired' where id = v_key.id;
+    insert into public.key_audit_log (key_id, key_code, event_type, source)
+    values (v_key.id, v_key.key_code, 'expired', 'validator:CS2');
+    return query select false, 'expired', v_key.id, v_key.expires_at;
+    return;
+  end if;
+  if v_key.device_fingerprint_hash is null then
+    begin
+      update public.access_keys
+      set device_fingerprint_hash = v_hash,
+          device_label = v_label,
+          activated_at = now(),
+          last_validated_at = now(),
+          activation_count = activation_count + 1
+      where id = v_key.id;
+    exception when unique_violation then
+      insert into public.key_audit_log (key_id, key_code, event_type, source, device_label)
+      values (v_key.id, v_key.key_code, 'device_mismatch', 'validator:CS2', v_label);
+      return query select false, 'device_already_bound', v_key.id, v_key.expires_at;
+      return;
+    end;
+    insert into public.key_audit_log (key_id, key_code, event_type, source, device_label)
+    values (v_key.id, v_key.key_code, 'activated', 'validator:CS2', v_label);
+    return query select true, 'activated', v_key.id, v_key.expires_at;
+    return;
+  end if;
+  if v_key.device_fingerprint_hash <> v_hash then
+    insert into public.key_audit_log (key_id, key_code, event_type, source, device_label)
+    values (v_key.id, v_key.key_code, 'device_mismatch', 'validator:CS2', v_label);
+    return query select false, 'device_mismatch', v_key.id, v_key.expires_at;
+    return;
+  end if;
+
+  update public.access_keys set last_validated_at = now() where id = v_key.id;
+  insert into public.key_audit_log (key_id, key_code, event_type, source, device_label)
+  values (v_key.id, v_key.key_code, 'validated', 'validator:CS2', v_label);
+  return query select true, 'ok', v_key.id, v_key.expires_at;
+end;
+$$;
+
+grant execute on function public.validate_access_key(text, text, text, text) to anon, authenticated;
+
+comment on function public.validate_access_key(text, text, text, text)
+is 'Valida claves CS2, vincula un solo dispositivo y convierte conflictos de fingerprint en una respuesta controlada.';
