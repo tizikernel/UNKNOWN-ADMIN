@@ -50,6 +50,7 @@ app.use(helmet({
       connectSrc: cspConnectSources,
     },
   },
+  frameguard: { action: "deny" },
   crossOriginEmbedderPolicy: false,
   referrerPolicy: { policy: "no-referrer" },
 }));
