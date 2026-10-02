@@ -11,6 +11,7 @@ const required = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "ADMIN_PASSWORD"];
 const missing = required.filter((key) => !process.env[key]);
 if (missing.length) throw new Error(`Faltan variables de entorno: ${missing.join(", ")}`);
 if (!isStrongPassword(process.env.ADMIN_PASSWORD)) throw new Error("ADMIN_PASSWORD debe contener al menos 16 caracteres.");
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
 function normalizeOrigin(value, label) {
   const origin = String(value || "").trim().replace(/\/$/, "");
