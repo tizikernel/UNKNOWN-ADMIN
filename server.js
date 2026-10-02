@@ -204,7 +204,7 @@ app.post("/api/auth/login", loginLimiter, requireTrustedOrigin, (request, respon
   if (!timingSafeMatch(request.body?.password, process.env.ADMIN_PASSWORD)) return response.status(401).json({ error: "Contraseña incorrecta." });
   const session = createSession();
   response.cookie("unknown_team_admin", session.token, sessionCookieOptions);
-  response.json({ ok: true, csrfToken: session.csrfToken, sessionToken: request.get("origin") === frontendOrigin && frontendOrigin ? session.token : undefined });
+  response.json({ ok: true, csrfToken: session.csrfToken, sessionToken: session.token });
 });
 app.post("/api/auth/logout", requireTrustedOrigin, (request, response) => {
   const token = getSessionToken(request);
