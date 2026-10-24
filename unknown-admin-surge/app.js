@@ -1,6 +1,7 @@
 const state = { dashboard: null, keys: [], events: [], view: "overview" };
 const apiBase = String(window.UNKNOWN_ADMIN_API_BASE || "").replace(/\/$/, "");
 let sessionToken = sessionStorage.getItem("unknown_admin_session") || "";
+let csrfToken = sessionStorage.getItem("unknown_admin_csrf") || "";
 const $ = (selector) => document.querySelector(selector);
 const fmt = (date) => date ? new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(date)) : "—";
 const escape = (value) => String(value ?? "").replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -9,7 +10,7 @@ async function api(path, options = {}) {
   const response = await fetch(`${apiBase}${path}`, {
     ...options,
     credentials:"include",
-    headers: { "Content-Type": "application/json", ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}), ...(options.headers || {}) },
+    headers: { "Content-Type": "application/json", ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}), ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}), ...(options.headers || {}) },
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "No se pudo completar la operación.");
@@ -41,6 +42,7 @@ async function login(event) {
   try {
     const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: $("#password").value }) });
     if (result.sessionToken) { sessionToken = result.sessionToken; sessionStorage.setItem("unknown_admin_session", sessionToken); }
+    if (result.csrfToken) { csrfToken = result.csrfToken; sessionStorage.setItem("unknown_admin_csrf", csrfToken); }
     $("#password").value = "";
     await refresh();
     renderPanel();
@@ -104,6 +106,6 @@ function openResult(key) { $("#app").insertAdjacentHTML("beforeend", `<div class
 function openKeyEditor(id) { const key = state.keys.find((item) => item.id === id); if (!key) return; $("#app").insertAdjacentHTML("beforeend", `<div class="modal" id="editor-modal"><form class="modal-box" id="editor-form" style="position:relative">${closeButton("close-editor")}<p class="eyebrow">CLAVE</p><h2>${escape(key.key_code)}</h2><label class="field"><span>Estado</span><select id="edit-status"><option value="active" ${key.status === "active" ? "selected" : ""}>Activa</option><option value="suspended" ${key.status === "suspended" ? "selected" : ""}>Suspendida</option><option value="revoked" ${key.status === "revoked" ? "selected" : ""}>Revocada</option></select></label><label class="field"><span>Agregar días</span><input id="edit-days" type="number" min="0" max="3650" value="0"></label><div class="modal-actions"><button type="button" id="reset-device" class="secondary">Restablecer</button><button type="submit" class="primary">Guardar</button></div><p id="edit-error" class="auth-error"></p></form></div>`); const close = () => $("#editor-modal").remove(); $("#close-editor").addEventListener("click", close); $("#editor-form").addEventListener("submit", (event) => saveKey(event, id)); $("#reset-device").addEventListener("click", () => resetDevice(id)); }
 async function saveKey(event, id) { event.preventDefault(); try { await api(`/api/keys/${id}`, { method: "PATCH", body: JSON.stringify({ status: $("#edit-status").value, extraDays: Number($("#edit-days").value) }) }); $("#editor-modal").remove(); await refresh(); renderPanel(); } catch (error) { $("#edit-error").textContent = error.message; } }
 async function resetDevice(id) { if (!confirm("¿Restablecer dispositivo?")) return; try { await api(`/api/keys/${id}/reset-device`, { method: "POST" }); $("#editor-modal").remove(); await refresh(); renderPanel(); } catch (error) { alert(error.message); } }
-async function logout() { await api("/api/auth/logout", { method: "POST" }); sessionToken = ""; sessionStorage.removeItem("unknown_admin_session"); renderLogin(); }
+async function logout() { await api("/api/auth/logout", { method: "POST" }); sessionToken = ""; csrfToken = ""; sessionStorage.removeItem("unknown_admin_session"); sessionStorage.removeItem("unknown_admin_csrf"); renderLogin(); }
 
 boot();
