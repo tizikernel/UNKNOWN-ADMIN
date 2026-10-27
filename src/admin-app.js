@@ -1,4 +1,4 @@
-const state = { dashboard: null, keys: [], events: [], versions: [], view: "overview", createProduct: "PROXY" };
+const state = { dashboard: null, keys: [], events: [], versions: [], playing: [], view: "overview", createProduct: "PROXY" };
 const PRODUCTS = [
   { id: "CS2", label: "CS2" },
   { id: "ROBLOX", label: "ROBLOX" },
@@ -9,8 +9,11 @@ const PRODUCTS = [
 const apiBase = String(window.UNKNOWN_ADMIN_API_BASE || "").replace(/\/$/, "");
 let sessionToken = sessionStorage.getItem("unknown_admin_session") || "";
 let csrfToken = sessionStorage.getItem("unknown_admin_csrf") || "";
+let playingTimer = null;
+let visibilityHandlerBound = false;
 const $ = (selector) => document.querySelector(selector);
 const fmt = (date) => date ? new Intl.DateTimeFormat("es-AR", { dateStyle: "medium" }).format(new Date(date)) : "—";
+const fmtDateTime = (date) => date ? new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "medium" }).format(new Date(date)) : "—";
 const escape = (value) => String(value ?? "").replace(/[&<>\"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 async function api(path, options = {}) {
@@ -21,10 +24,19 @@ async function api(path, options = {}) {
 }
 function brand() { return `<img class="brand-image" src="/unknown-team.jpg" alt="UNKNOWN TEAM">`; }
 function status(value) { return `<span class="pill ${escape(value)}">${escape(value)}</span>`; }
-async function boot() { try { await api("/api/dashboard"); await refresh(); renderPanel(); } catch { renderLogin(); } }
+async function boot() { try { await api("/api/dashboard"); await refresh(); renderPanel(); startPlayingPolling(); } catch { renderLogin(); } }
 async function refresh() { const [dashboard, keys, events, versions] = await Promise.all([api("/api/dashboard"), api("/api/keys"), api("/api/events"), api("/api/versions")]); state.dashboard = dashboard; state.keys = keys; state.events = events; state.versions = versions; }
+async function refreshPlaying() { try { const playing = await api("/api/playing"); state.playing = Array.isArray(playing) ? playing : []; } catch { state.playing = []; } if (state.view === "overview" && $("#view")) renderView(); }
+function startPlayingPolling() {
+  if (!playingTimer) playingTimer = window.setInterval(() => { if (document.visibilityState === "visible") void refreshPlaying(); }, 30000);
+  if (!visibilityHandlerBound) {
+    document.addEventListener("visibilitychange", () => { if (!sessionToken) return; if (document.visibilityState === "visible") void refreshPlaying(); else { state.playing = []; if (state.view === "overview" && $("#view")) renderView(); } });
+    visibilityHandlerBound = true;
+  }
+  void refreshPlaying();
+}
 function renderLogin() { $("#app").innerHTML = `<main class="access-page"><section class="auth-card"><div class="auth-brand">${brand()}<div><strong>UNKNOWN TEAM</strong><small>ADMINISTRACIÓN DE CLAVES</small></div></div><h1 style="font-size:22px;margin:0 0 6px">Panel de administración</h1><form id="login-form"><label class="field"><span>Contraseña</span><input id="password" type="password" autocomplete="current-password" required></label><button class="primary full" type="submit">Entrar →</button><p id="login-error" class="auth-error"></p></form></section></main>`; $("#login-form").addEventListener("submit", login); }
-async function login(event) { event.preventDefault(); try { const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: $("#password").value }) }); if (result.sessionToken) { sessionToken = result.sessionToken; sessionStorage.setItem("unknown_admin_session", sessionToken); } if (result.csrfToken) { csrfToken = result.csrfToken; sessionStorage.setItem("unknown_admin_csrf", csrfToken); } $("#password").value = ""; await refresh(); renderPanel(); } catch (error) { $("#login-error").textContent = error.message; } }
+async function login(event) { event.preventDefault(); try { const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: $("#password").value }) }); if (result.sessionToken) { sessionToken = result.sessionToken; sessionStorage.setItem("unknown_admin_session", sessionToken); } if (result.csrfToken) { csrfToken = result.csrfToken; sessionStorage.setItem("unknown_admin_csrf", csrfToken); } $("#password").value = ""; await refresh(); renderPanel(); startPlayingPolling(); } catch (error) { $("#login-error").textContent = error.message; } }
 function navItems() { return [["overview", "▦", "Resumen"], ["create", "⚿", "Crear"], ["manage", "☷", "Gestionar"], ["versions", "↻", "Versiones"], ["activity", "◉", "Actividad"], ["menu", "≡", "Menú"]]; }
 function renderPanel() { $("#app").innerHTML = `<main class="shell"><aside class="sidebar"><div class="side-brand">${brand()}<div><b>UNKNOWN<br>TEAM</b><span>ADMINISTRACIÓN DE CLAVES</span></div></div><p class="side-caption">PANEL</p><nav class="side-nav">${navItems().map(([id, icon, label]) => `<button class="nav-btn ${state.view === id ? "active" : ""}" data-view="${id}"><i>${icon}</i>${label}</button>`).join("")}</nav><div class="side-profile"><div class="profile-row"><span class="avatar">U</span><div><b>Administrador</b></div></div><button id="logout" class="side-logout">↪ Cerrar sesión</button></div></aside><section class="workspace"><header class="topbar"><span class="crumb"><b>UNKNOWN TEAM</b> / ADMIN</span><span class="admin-badge">● SEGURO</span></header><div id="view"></div></section><nav class="mobile-nav">${navItems().map(([id, icon, label]) => `<button class="${state.view === id ? "active" : ""}" data-view="${id}"><i>${icon}</i>${label}</button>`).join("")}</nav></main>`; document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => { state.view = button.dataset.view; renderPanel(); })); $("#logout").addEventListener("click", logout); renderView(); }
 function head(title, action = "") { return `<div class="page-head"><div><p class="eyebrow">UNKNOWN TEAM</p><h1>${title}</h1></div>${action}</div>`; }
@@ -41,16 +53,24 @@ function productStats(productId) {
 }
 function productCard(product, mode = "open") {
   const stats = productStats(product.id);
+  const live = product.id === "PROXY" ? freshPlaying("PROXY") : [];
   const selectable = mode === "select";
   const action = selectable ? "data-product-select" : "data-product-open";
   const selected = selectable && state.createProduct === product.id;
-  return `<button type="button" class="product-card ${selected ? "selected" : ""}" ${action}="${product.id}" aria-pressed="${selected}"><span class="product-card-name">${escape(product.label)}</span><strong>${stats.total}</strong><small>${stats.active} activas · ${stats.bound} vinculadas · ${stats.expiring} por vencer</small></button>`;
+  const playing = live.length ? `<span class="playing-count">Jugando ahora · ${live.length}</span>` : "";
+  return `<button type="button" class="product-card ${selected ? "selected" : ""}" ${action}="${product.id}" aria-pressed="${selected}"><span class="product-card-name">${escape(product.label)}</span><strong>${stats.total}</strong><small>${stats.active} activas · ${stats.bound} vinculadas · ${stats.expiring} por vencer</small>${playing}</button>`;
 }
+function freshPlaying(productId) { const now = Date.now(); return state.playing.filter((row) => { const seen = new Date(row.last_seen_at).getTime(); return row.product === productId && row.product === "PROXY" && ["com.dts.freefireth", "com.dts.freefiremax"].includes(row.game_package) && Number.isFinite(seen) && seen <= now && now - seen <= 90000; }); }
 function productSection(title, description, mode = "open") {
   return `<section class="card"><div class="card-head"><div><h2>${title}</h2><p>${description}</p></div></div><div class="product-grid">${PRODUCTS.map((product) => productCard(product, mode)).join("")}</div></section>`;
 }
+function playingSection() {
+  const rows = freshPlaying("PROXY");
+  const body = rows.map((row) => `<tr><td>${row.game_package === "com.dts.freefiremax" ? "Free Fire MAX" : "Free Fire"}</td><td class="key-code">${escape(row.key_code)}</td><td>${escape(row.device_label || "—")}</td><td>${fmtDateTime(row.last_seen_at)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">No hay jugadores con heartbeat reciente.</td></tr>`;
+  return `<section class="card"><div class="card-head"><div><h2>Jugando ahora · PROXY</h2><p>Se muestran señales recientes (menos de 90 segundos) de Free Fire y Free Fire MAX.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Juego</th><th>Key</th><th>Dispositivo</th><th>Última señal</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+}
 function renderView() { const renderers = { overview: renderOverview, create: renderCreate, manage: renderManage, versions: renderVersions, activity: renderActivity, menu: renderMenu }; $("#view").innerHTML = (renderers[state.view] || renderOverview)(); bindView(); }
-function renderOverview() { const d = state.dashboard; return head("Resumen") + `<section class="grid-metrics">${metric("⚿", "Claves", d.total_keys, "", "purple-text")}${metric("✓", "Activas", d.active_keys, "green", "green-text")}${metric("◉", "Claves vinculadas", d.bound_devices, "blue")}${metric("◷", "Próximas a vencer", d.expiring_soon, "orange")}</section>${productSection("Estadísticas por juego", "Resumen de licencias; una key activa no significa que el jugador esté conectado.")}${activityCard("Actividad")}`; }
+function renderOverview() { const d = state.dashboard; return head("Resumen") + `<section class="grid-metrics">${metric("⚿", "Claves", d.total_keys, "", "purple-text")}${metric("✓", "Activas", d.active_keys, "green", "green-text")}${metric("◉", "Claves vinculadas", d.bound_devices, "blue")}${metric("▶", "Jugando · PROXY", freshPlaying("PROXY").length, "green", "green-text")}${metric("◷", "Próximas a vencer", d.expiring_soon, "orange")}</section>${productSection("Estadísticas por juego", "Playing solo refleja un heartbeat reciente del juego; una key activa no significa que el jugador esté conectado.")}${playingSection()}${activityCard("Actividad")}`; }
 function activityCard(title) { return `<section class="card"><div class="card-head"><div><h2>${title}</h2></div></div><div class="activity">${state.events.slice(0, 8).map((event) => `<div class="activity-row"><span class="activity-ico">${event.event_type === "generated" ? "⚿" : "◉"}</span><div><b>${escape(event.event_type.replaceAll("_", " "))}${event.key_code ? `: ${escape(event.key_code)}` : ""}</b><small>${escape(event.device_label || event.source || "Sistema")}</small></div><time>${fmt(event.created_at)}</time></div>`).join("") || `<p class="empty">Sin actividad</p>`}</div></section>`; }
 function renderCreate() {
   const selected = PRODUCTS.find((product) => product.id === state.createProduct) || PRODUCTS[0];
@@ -63,7 +83,7 @@ function renderActivity() { return head("Actividad", `<button id="refresh" class
 function renderMenu() { return head("Configuración") + `<section class="card"><div class="info-list"><div class="info-line"><b>Administrador</b></div><div class="info-line"><button id="logout-main" class="secondary danger">↪ Cerrar sesión</button></div></div></section>`; }
 function bindView() {
   $("#key-form")?.addEventListener("submit", createKey);
-  $("#refresh")?.addEventListener("click", async () => { await refresh(); renderPanel(); });
+  $("#refresh")?.addEventListener("click", async () => { await refresh(); await refreshPlaying(); renderPanel(); });
   $("#version-form")?.addEventListener("submit", publishVersion);
   $("#logout-main")?.addEventListener("click", logout);
   document.querySelectorAll("[data-product-select]").forEach((button) => button.addEventListener("click", () => { state.createProduct = button.dataset.productSelect; renderView(); }));
@@ -99,5 +119,5 @@ function openResult(keys) {
 function openKeyEditor(id) { const key = state.keys.find((item) => item.id === id); if (!key) return; $("#app").insertAdjacentHTML("beforeend", `<div class="modal" id="editor-modal"><form class="modal-box" id="editor-form" style="position:relative">${closeButton("close-editor")}<p class="eyebrow">CLAVE</p><h2>${escape(key.key_code)}</h2><label class="field"><span>Estado</span><select id="edit-status"><option value="active" ${key.status === "active" ? "selected" : ""}>Activa</option><option value="suspended" ${key.status === "suspended" ? "selected" : ""}>Suspendida</option><option value="revoked" ${key.status === "revoked" ? "selected" : ""}>Revocada</option></select></label><label class="field"><span>Agregar días</span><input id="edit-days" type="number" min="0" max="3650" value="0"></label><div class="modal-actions"><button type="button" id="reset-device" class="secondary">Restablecer</button><button type="submit" class="primary">Guardar</button></div><p id="edit-error" class="auth-error"></p></form></div>`); const close = () => $("#editor-modal").remove(); $("#close-editor").addEventListener("click", close); $("#editor-form").addEventListener("submit", (event) => saveKey(event, id)); $("#reset-device").addEventListener("click", () => resetDevice(id)); }
 async function saveKey(event, id) { event.preventDefault(); try { await api(`/api/keys/${id}`, { method: "PATCH", body: JSON.stringify({ status: $("#edit-status").value, extraDays: Number($("#edit-days").value) }) }); $("#editor-modal").remove(); await refresh(); renderPanel(); } catch (error) { $("#edit-error").textContent = error.message; } }
 async function resetDevice(id) { if (!confirm("¿Restablecer dispositivo?")) return; try { await api(`/api/keys/${id}/reset-device`, { method: "POST" }); $("#editor-modal").remove(); await refresh(); renderPanel(); } catch (error) { alert(error.message); } }
-async function logout() { await api("/api/auth/logout", { method: "POST" }); sessionToken = ""; csrfToken = ""; sessionStorage.removeItem("unknown_admin_session"); sessionStorage.removeItem("unknown_admin_csrf"); renderLogin(); }
+async function logout() { await api("/api/auth/logout", { method: "POST" }); if (playingTimer) window.clearInterval(playingTimer); playingTimer = null; state.playing = []; sessionToken = ""; csrfToken = ""; sessionStorage.removeItem("unknown_admin_session"); sessionStorage.removeItem("unknown_admin_csrf"); renderLogin(); }
 boot();
