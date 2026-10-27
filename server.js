@@ -263,7 +263,8 @@ function compatError(validation) {
 }
 
 app.post("/auth/challenge", validationLimiter, (request, response) => {
-  response.json({ nonce: crypto.randomBytes(24).toString("base64url") });
+  // The PROXY client decodes this challenge as hexadecimal before signing it.
+  response.json({ nonce: crypto.randomBytes(24).toString("hex") });
 });
 
 app.post("/auth/activate", validationLimiter, async (request, response, next) => {
