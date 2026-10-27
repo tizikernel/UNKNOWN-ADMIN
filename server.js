@@ -245,7 +245,11 @@ function compatTokenPayload(token) {
 
 function compatFingerprint(value) {
   const input = value && typeof value === "object" ? value : {};
-  return String(input.device_pubkey || input.ssaid || JSON.stringify(input) || "proxy-device").slice(0, 256);
+  const androidId = String(input.android_id || input.ssaid || "").trim();
+  if (androidId && androidId.toLowerCase() !== "unknown") {
+    return crypto.createHash("sha256").update(`PROXY:${androidId.toLowerCase()}`).digest("hex");
+  }
+  return String(input.device_pubkey || JSON.stringify(input) || "proxy-device").slice(0, 256);
 }
 
 function compatError(validation) {
