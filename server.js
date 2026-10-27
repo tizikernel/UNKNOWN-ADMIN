@@ -223,10 +223,77 @@ app.get("/api/remote/status", requireRemoteAccess, async (_request, response, ne
 app.post("/api/remote/pair", writeLimiter, requireRemoteAccess, async (request, response, next) => { try { const host = remoteHost(request.body?.host); const pairingPort = remotePort(request.body?.pairingPort, "Puerto de emparejamiento"); const pairingCode = remotePairingCode(request.body?.pairingCode); response.json(await remoteAgentRequest("/remote/pair", { method: "POST", body: JSON.stringify({ host, pairingPort, pairingCode }) })); } catch (error) { next(error); } });
 app.post("/api/remote/connect", writeLimiter, requireRemoteAccess, async (request, response, next) => { try { const host = remoteHost(request.body?.host); const connectPort = remotePort(request.body?.connectPort, "Puerto de conexión"); response.json(await remoteAgentRequest("/remote/connect", { method: "POST", body: JSON.stringify({ host, connectPort }) })); } catch (error) { next(error); } });
 app.post("/api/remote/disconnect", writeLimiter, requireRemoteAccess, async (request, response, next) => { try { const host = remoteHost(request.body?.host); const connectPort = remotePort(request.body?.connectPort, "Puerto de conexión"); response.json(await remoteAgentRequest("/remote/disconnect", { method: "POST", body: JSON.stringify({ host, connectPort }) })); } catch (error) { next(error); } });
-app.post("/api/keys", writeLimiter, requireAdmin, async (request, response, next) => { try { const product = String(request.body?.product || "REMOTE").trim().toUpperCase(); const prefixMap = { CS2: "CS2", ROBLOX: "ROBLOX", FORNITE: "FORNITE", REMOTE: "UNKNOWN" }; const prefix = request.body?.prefix || prefixMap[product] || "UNKNOWN"; const args = { p_key_code: createKeyCode(prefix), p_duration_days: normalizeDuration(request.body?.durationDays) }; const result = (product === "CS2" || product === "ROBLOX" || product === "FORNITE") ? await rpc("admin_create_key", adminArgs({ p_product: product, ...args })) : product === "REMOTE" ? await rpc("admin_create_key", adminArgs(args)) : (() => { throw new Error("Producto no permitido."); })(); response.status(201).json(Array.isArray(result) ? result[0] : result); } catch (error) { next(error); } });
+app.post("/api/keys", writeLimiter, requireAdmin, async (request, response, next) => { try { const product = String(request.body?.product || "REMOTE").trim().toUpperCase(); const prefixMap = { CS2: "CS2", ROBLOX: "ROBLOX", FORNITE: "FORNITE", REMOTE: "UNKNOWN", PROXY: "PROXY" }; const prefix = request.body?.prefix || prefixMap[product] || "UNKNOWN"; const args = { p_key_code: createKeyCode(prefix), p_duration_days: normalizeDuration(request.body?.durationDays) }; const result = (product === "CS2" || product === "ROBLOX" || product === "FORNITE" || product === "PROXY") ? await rpc("admin_create_key", adminArgs({ p_product: product, ...args })) : product === "REMOTE" ? await rpc("admin_create_key", adminArgs(args)) : (() => { throw new Error("Producto no permitido."); })(); response.status(201).json(Array.isArray(result) ? result[0] : result); } catch (error) { next(error); } });
 app.patch("/api/keys/:id", writeLimiter, requireAdmin, async (request, response, next) => { try { if (!validUuid(request.params.id)) return response.status(400).json({ error: "Identificador inválido." }); const body = request.body || {}; const extraDays = body.extraDays === undefined || body.extraDays === "" ? 0 : Number(body.extraDays); if (!Number.isInteger(extraDays) || extraDays < 0 || extraDays > 3650) return response.status(400).json({ error: "Los días adicionales deben ser un entero entre 0 y 3650." }); const status = ["active", "suspended", "revoked"].includes(body.status) ? body.status : null; response.json(await rpc("admin_update_key", adminArgs({ p_key_id: request.params.id, p_status: status, p_expires_at: body.expiresAt ? new Date(body.expiresAt).toISOString() : null, p_extra_days: extraDays }))); } catch (error) { next(error); } });
 app.post("/api/keys/:id/reset-device", writeLimiter, requireAdmin, async (request, response, next) => { try { if (!validUuid(request.params.id)) return response.status(400).json({ error: "Identificador inválido." }); response.json(await rpc("admin_reset_device", adminArgs({ p_key_id: request.params.id }))); } catch (error) { next(error); } });
-app.post("/api/validate", validationLimiter, async (request, response, next) => { try { const product = String(request.body?.product || "ROBLOX").trim().toUpperCase(); const keyCode = String(request.body?.keyCode || "").trim().toUpperCase(); const fingerprint = String(request.body?.deviceFingerprint || "").trim(); const label = String(request.body?.deviceLabel || "").trim().slice(0, 120) || null; if (!["CS2", "ROBLOX", "FORNITE", "REMOTE"].includes(product)) return response.status(400).json({ valid: false, reason: "unsupported_product" }); if (!/^[A-Z0-9-]{12,64}$/.test(keyCode) || !/^[A-Za-z0-9:._-]{8,256}$/.test(fingerprint)) return response.status(400).json({ valid: false, reason: "invalid_request" }); const result = await rpc("validate_access_key", { p_product: product, p_key_code: keyCode, p_device_fingerprint: fingerprint, p_device_label: label }); response.json(Array.isArray(result) ? result[0] : result); } catch (error) { next(error); } });
+app.post("/api/validate", validationLimiter, async (request, response, next) => { try { const product = String(request.body?.product || "ROBLOX").trim().toUpperCase(); const keyCode = String(request.body?.keyCode || "").trim().toUpperCase(); const fingerprint = String(request.body?.deviceFingerprint || "").trim(); const label = String(request.body?.deviceLabel || "").trim().slice(0, 120) || null; if (!["CS2", "ROBLOX", "FORNITE", "REMOTE", "PROXY"].includes(product)) return response.status(400).json({ valid: false, reason: "unsupported_product" }); if (!/^[A-Z0-9-]{12,64}$/.test(keyCode) || !/^[A-Za-z0-9:._-]{8,256}$/.test(fingerprint)) return response.status(400).json({ valid: false, reason: "invalid_request" }); const result = await rpc("validate_access_key", { p_product: product, p_key_code: keyCode, p_device_fingerprint: fingerprint, p_device_label: label }); response.json(Array.isArray(result) ? result[0] : result); } catch (error) { next(error); } });
+
+
+function compatToken(keyCode, kind = "access") {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "none", typ: "JWT" });
+  const payload = encode({ sub: "proxy", kind, key: keyCode, exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 });
+  return `${header}.${payload}.compat`;
+}
+
+function compatTokenPayload(token) {
+  try {
+    const [, payload] = String(token || "").split(".");
+    return payload ? JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) : null;
+  } catch { return null; }
+}
+
+function compatFingerprint(value) {
+  const input = value && typeof value === "object" ? value : {};
+  return String(input.device_pubkey || input.ssaid || JSON.stringify(input) || "proxy-device").slice(0, 256);
+}
+
+function compatError(validation) {
+  const reason = validation?.reason || "not_found";
+  const status = reason === "device_mismatch" || reason === "device_already_bound" ? 403 : reason === "expired" || reason === "revoked" || reason === "suspended" ? 401 : 403;
+  const detail = {
+    not_found: "La key PROXY no existe.",
+    device_mismatch: "La key PROXY ya está vinculada a otro dispositivo.",
+    device_already_bound: "La key PROXY ya está vinculada a otro dispositivo.",
+    expired: "La key PROXY está vencida.",
+    revoked: "La key PROXY fue revocada.",
+    suspended: "La key PROXY está suspendida.",
+  }[reason] || "La key PROXY no es válida.";
+  return { status, body: { detail } };
+}
+
+app.post("/auth/challenge", validationLimiter, (request, response) => {
+  response.json({ nonce: crypto.randomBytes(24).toString("base64url") });
+});
+
+app.post("/auth/activate", validationLimiter, async (request, response, next) => {
+  try {
+    const body = request.body || {};
+    const keyCode = String(body.license_key || "").trim().toUpperCase();
+    if (!/^[A-Z0-9-]{12,64}$/.test(keyCode)) return response.status(401).json({ detail: "La key PROXY no es válida." });
+    const fingerprint = compatFingerprint(body.fingerprint_inputs);
+    const result = await rpc("validate_access_key", { p_product: "PROXY", p_key_code: keyCode, p_device_fingerprint: fingerprint, p_device_label: "PROXY · ANDROID" });
+    const validation = Array.isArray(result) ? result[0] : result;
+    if (!validation?.valid) { const error = compatError(validation); return response.status(error.status).json(error.body); }
+    const accessToken = compatToken(keyCode, "access");
+    const refreshToken = compatToken(keyCode, "refresh");
+    response.json({ access_token: accessToken, refresh_token: refreshToken, lease: String(validation.expires_at || ""), tier: "proxy", config_version: 1 });
+  } catch (error) { next(error); }
+});
+
+app.post("/auth/refresh", validationLimiter, async (request, response, next) => {
+  try {
+    const body = request.body || {};
+    const token = compatTokenPayload(body.refresh_token);
+    const keyCode = String(token?.key || "").trim().toUpperCase();
+    if (!keyCode) return response.status(401).json({ detail: "La sesión de key expiró." });
+    const fingerprint = compatFingerprint(body.fingerprint_inputs);
+    const result = await rpc("validate_access_key", { p_product: "PROXY", p_key_code: keyCode, p_device_fingerprint: fingerprint, p_device_label: "PROXY · ANDROID" });
+    const validation = Array.isArray(result) ? result[0] : result;
+    if (!validation?.valid) { const error = compatError(validation); return response.status(error.status).json(error.body); }
+    response.json({ access_token: compatToken(keyCode, "access"), refresh_token: compatToken(keyCode, "refresh"), lease: String(validation.expires_at || ""), tier: "proxy", config_version: 1 });
+  } catch (error) { next(error); }
+});
 
 app.use((error, request, response, _next) => {
   console.error(JSON.stringify({ requestId: request.requestId, message: error?.message || "unknown_error" }));
