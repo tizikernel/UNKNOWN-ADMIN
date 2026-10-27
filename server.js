@@ -89,6 +89,7 @@ app.use(express.static("public", { extensions: ["html"], dotfiles: "deny", index
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Demasiados intentos. Intenta de nuevo más tarde." } });
 const validationLimiter = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Demasiadas validaciones. Intenta de nuevo más tarde." } });
+const heartbeatLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Demasiadas señales de juego. Intenta de nuevo más tarde." } });
 const writeLimiter = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Demasiadas operaciones. Intenta de nuevo más tarde." } });
 
 function readCookies(request) {
@@ -214,6 +215,7 @@ app.post("/api/auth/logout", requireTrustedOrigin, (request, response) => {
 });
 app.get("/api/dashboard", requireAdmin, async (_request, response, next) => { try { response.json(await rpc("admin_dashboard", adminArgs())); } catch (error) { next(error); } });
 app.get("/api/keys", requireAdmin, async (_request, response, next) => { try { response.json(await rpc("admin_list_keys", adminArgs())); } catch (error) { next(error); } });
+app.get("/api/playing", requireAdmin, async (_request, response, next) => { try { const rows = await rpc("admin_list_playing", adminArgs()); response.json(Array.isArray(rows) ? rows : []); } catch (error) { next(error); } });
 app.get("/api/events", requireAdmin, async (request, response, next) => { try { const limit = Math.min(Math.max(Number(request.query.limit) || 100, 1), 250); response.json(await rpc("admin_recent_events", adminArgs({ p_limit: limit }))); } catch (error) { next(error); } });
 app.get("/api/client/cs2/policy", async (request, response, next) => { try { const versionCode = Number(request.query.versionCode); if (!Number.isSafeInteger(versionCode) || versionCode < 0) return response.status(400).json({ error: "versionCode inválido." }); const result = await rpc("get_cs2_update_policy", { p_version_code: versionCode }); response.json(Array.isArray(result) ? result[0] : result); } catch (error) { next(error); } });
 app.get("/api/versions", requireAdmin, async (_request, response, next) => { try { response.json(await rpc("admin_list_app_versions", adminArgs())); } catch (error) { next(error); } });
@@ -320,6 +322,38 @@ app.post("/auth/refresh", validationLimiter, async (request, response, next) => 
     const validation = Array.isArray(result) ? result[0] : result;
     if (!validation?.valid) { const error = compatError(validation); return response.status(error.status).json(error.body); }
     response.json({ access_token: compatToken(keyCode, "access"), refresh_token: compatToken(keyCode, "refresh"), lease: String(validation.expires_at || ""), tier: "proxy", config_version: 1 });
+  } catch (error) { next(error); }
+});
+
+const GAME_PACKAGES = new Set(["com.dts.freefireth", "com.dts.freefiremax"]);
+app.post("/auth/heartbeat", heartbeatLimiter, async (request, response, next) => {
+  try {
+    const body = request.body || {};
+    const keyCode = String(body.license_key || "").trim().toUpperCase();
+    const gamePackage = body.game_package;
+    const inputs = body.fingerprint_inputs;
+    if (body.product !== "PROXY" || !/^[A-Z0-9-]{12,64}$/.test(keyCode) || !GAME_PACKAGES.has(gamePackage)) {
+      return response.status(400).json({ ok: false, detail: "La señal de juego no es válida." });
+    }
+    if (!inputs || typeof inputs !== "object" || Array.isArray(inputs)) {
+      return response.status(400).json({ ok: false, detail: "La identidad del dispositivo no es válida." });
+    }
+    const ssaid = typeof inputs.ssaid === "string" ? inputs.ssaid.trim() : "";
+    const devicePubkey = typeof inputs.device_pubkey === "string" ? inputs.device_pubkey.trim() : "";
+    if ((ssaid && ssaid.length > 256) || (devicePubkey && devicePubkey.length > 4096) || (!ssaid && !devicePubkey)) {
+      return response.status(400).json({ ok: false, detail: "La identidad del dispositivo no es válida." });
+    }
+
+    const normalizedFingerprint = compatFingerprint({ ssaid, device_pubkey: devicePubkey });
+    const fingerprintHash = crypto.createHash("sha256").update(normalizedFingerprint, "utf8").digest("hex");
+    const recorded = await rpc("record_game_heartbeat", {
+      p_product: "PROXY",
+      p_key_code: keyCode,
+      p_fingerprint_hash: fingerprintHash,
+      p_game_package: gamePackage,
+    });
+    if (recorded !== true) return response.status(403).json({ ok: false, detail: "La key no permite registrar esta sesión de juego." });
+    response.json({ ok: true });
   } catch (error) { next(error); }
 });
 
