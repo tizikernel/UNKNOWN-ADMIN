@@ -24,11 +24,16 @@ function normalizeOrigin(value, label) {
 
 const frontendOrigin = normalizeOrigin(process.env.FRONTEND_ORIGIN, "FRONTEND_ORIGIN");
 const remoteOrigin = normalizeOrigin(process.env.REMOTE_ORIGIN, "REMOTE_ORIGIN");
-const remoteLoginOrigin = normalizeOrigin(process.env.REMOTE_LOGIN_ORIGIN || "https://tizikernel.github.io", "REMOTE_LOGIN_ORIGIN");
+const remoteLoginOrigins = [
+  "https://tizikernel.github.io",
+  "https://remote-ios.surge.sh",
+  process.env.REMOTE_LOGIN_ORIGIN,
+  ...String(process.env.REMOTE_LOGIN_ORIGINS || "").split(","),
+].filter(Boolean).map((origin) => normalizeOrigin(origin, "REMOTE_LOGIN_ORIGINS"));
 const remoteAgentUrl = String(process.env.REMOTE_AGENT_URL || "").trim().replace(/\/$/, "");
 const remoteAgentToken = String(process.env.REMOTE_AGENT_TOKEN || "").trim();
 const remoteAccessProduct = String(process.env.REMOTE_ACCESS_PRODUCT || "REMOTE").trim().toUpperCase();
-const allowedOrigins = new Set([frontendOrigin, remoteOrigin, remoteLoginOrigin].filter(Boolean));
+const allowedOrigins = new Set([frontendOrigin, remoteOrigin, ...remoteLoginOrigins].filter(Boolean));
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
 const sessions = new Map();
 
