@@ -21,7 +21,15 @@ async function api(path, options = {}) {
 }
 function brand() { return `<img class="brand-image" src="/unknown-team.jpg" alt="UNKNOWN TEAM">`; }
 function status(value) { return `<span class="pill ${escape(value)}">${escape(value)}</span>`; }
-async function boot() { try { await api("/api/dashboard"); await refresh(); renderPanel(); } catch { renderLogin(); } }
+async function boot() {
+  try {
+    const session = await api("/api/auth/session");
+    csrfToken = session.csrfToken || "";
+    if (csrfToken) sessionStorage.setItem("unknown_admin_csrf", csrfToken);
+    await refresh();
+    renderPanel();
+  } catch { renderLogin(); }
+}
 async function refresh() { const [dashboard, keys, events, versions] = await Promise.all([api("/api/dashboard"), api("/api/keys"), api("/api/events"), api("/api/versions")]); state.dashboard = dashboard; state.keys = keys; state.events = events; state.versions = versions; }
 function renderLogin() { $("#app").innerHTML = `<main class="access-page"><section class="auth-card"><div class="auth-brand">${brand()}<div><strong>UNKNOWN TEAM</strong><small>ADMINISTRACIÓN DE CLAVES</small></div></div><h1 style="font-size:22px;margin:0 0 6px">Panel de administración</h1><form id="login-form"><label class="field"><span>Contraseña</span><input id="password" type="password" autocomplete="current-password" required></label><button class="primary full" type="submit">Entrar →</button><p id="login-error" class="auth-error"></p></form></section></main>`; $("#login-form").addEventListener("submit", login); }
 async function login(event) { event.preventDefault(); try { const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password: $("#password").value }) }); if (result.sessionToken) { sessionToken = result.sessionToken; sessionStorage.setItem("unknown_admin_session", sessionToken); } if (result.csrfToken) { csrfToken = result.csrfToken; sessionStorage.setItem("unknown_admin_csrf", csrfToken); } $("#password").value = ""; await refresh(); renderPanel(); } catch (error) { $("#login-error").textContent = error.message; } }

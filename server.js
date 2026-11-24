@@ -212,6 +212,9 @@ app.post("/api/auth/login", loginLimiter, requireTrustedOrigin, (request, respon
   response.cookie("unknown_team_admin", session.token, sessionCookieOptions);
   response.json({ ok: true, csrfToken: session.csrfToken, sessionToken: session.token });
 });
+app.get("/api/auth/session", requireTrustedOrigin, requireAdmin, (request, response) => {
+  response.json({ ok: true, csrfToken: request.adminSession.csrfToken });
+});
 app.post("/api/auth/logout", requireTrustedOrigin, (request, response) => {
   const token = getSessionToken(request);
   if (token) sessions.delete(token);
