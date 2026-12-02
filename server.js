@@ -27,6 +27,7 @@ const remoteOrigin = normalizeOrigin(process.env.REMOTE_ORIGIN, "REMOTE_ORIGIN")
 const remoteLoginOrigins = [
   "https://tizikernel.github.io",
   "https://remote-ios.surge.sh",
+  "https://8000-iua6cvo6y7ekl6iahxnpz-206d3676.us5.manus.computer",
   process.env.REMOTE_LOGIN_ORIGIN,
   ...String(process.env.REMOTE_LOGIN_ORIGINS || "").split(","),
 ].filter(Boolean).map((origin) => normalizeOrigin(origin, "REMOTE_LOGIN_ORIGINS"));
