@@ -5,6 +5,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { createClient } from "@supabase/supabase-js";
 import { createKeyCode, isStrongPassword, normalizeDuration } from "./lib/key-utils.js";
+import { remoteBindingFromRequest } from "./lib/remote-auth.js";
 
 const isProduction = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
 const required = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "ADMIN_PASSWORD"];
@@ -265,16 +266,15 @@ app.post("/api/validate", validationLimiter, async (request, response, next) => 
     const product = String(request.body?.product || "ROBLOX").trim().toUpperCase();
     const keyCode = String(request.body?.keyCode || "").trim().toUpperCase();
     const suppliedFingerprint = String(request.body?.deviceFingerprint || "").trim();
-    const clientIp = String(request.ip || "").trim().replace(/^::ffff:/i, "");
-    const fingerprint = product === "REMOTE" ? `remote-ip:${clientIp}` : suppliedFingerprint;
-    const label = product === "REMOTE"
-      ? "REMOTE iOS · IP"
-      : (String(request.body?.deviceLabel || "").trim().slice(0, 120) || null);
+    const remoteBinding = product === "REMOTE" ? remoteBindingFromRequest(request) : null;
+    const fingerprint = remoteBinding?.fingerprint || suppliedFingerprint;
+    const label = remoteBinding?.deviceLabel
+      || (String(request.body?.deviceLabel || "").trim().slice(0, 120) || null);
     if (!["CS2", "ROBLOX", "FORNITE", "REMOTE", "PROXY"].includes(product)) {
       return response.status(400).json({ valid: false, reason: "unsupported_product" });
     }
     if (!/^[A-Z0-9-]{12,64}$/.test(keyCode)
-        || (product === "REMOTE" && !clientIp)
+        || (product === "REMOTE" && !remoteBinding)
         || !/^[A-Za-z0-9:._-]{8,256}$/.test(fingerprint)) {
       return response.status(400).json({ valid: false, reason: "invalid_request" });
     }
