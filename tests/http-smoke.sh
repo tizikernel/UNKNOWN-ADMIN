@@ -40,11 +40,14 @@ BASE="http://127.0.0.1:${PORT}"
 
 home="$(curl -fsS "$BASE/")"
 [[ "$home" == *'UNKNOWN TEAM · Admin'* ]]
+[[ "$home" == *'/styles.css?v=drive-ui-20261208'* && "$home" == *'/responsive.css?v=drive-ui-20261208'* ]]
 curl -sS -D "$HEADERS" -o /dev/null "$BASE/"
 [[ "$(grep -ic '^Content-Security-Policy:' "$HEADERS")" == 1 ]]
 grep -qi 'https://allowed.example' "$HEADERS"
-app_js="$(curl -fsS "$BASE/app.js?v=php-port-20261207")"
-[[ "$app_js" == *'const state'* ]]
+app_js="$(curl -fsS "$BASE/app.js?v=drive-ui-20261208")"
+[[ "$app_js" == *'const state'* && "$app_js" == *'class="app-header"'* ]]
+styles="$(curl -fsS "$BASE/styles.css?v=drive-ui-20261208")"
+[[ "$styles" == *'--accent: #c7f36b'* ]]
 health="$(curl -fsS "$BASE/api/health")"
 [[ "$health" == *'"ok":true'* ]]
 

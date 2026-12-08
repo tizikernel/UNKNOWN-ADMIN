@@ -4,5 +4,6 @@ vendor
 .env
 .env.*
 !/.env.example
+.inspect/
 README.md
 supabase/.temp
