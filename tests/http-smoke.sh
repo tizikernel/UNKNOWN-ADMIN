@@ -42,11 +42,11 @@ home="$(curl -fsS "$BASE/")"
 [[ "$home" == *'UNKNOWN TEAM — Licensing &amp; Authentication'* ]]
 [[ "$home" == *'/assets/css/style_1.css?v=drive-exact-20261208'* && "$home" == *'/assets/css/style_2.css?v=drive-exact-20261208'* ]]
 [[ "$home" == *'/styles.css?v=drive-exact-20261208'* && "$home" == *'/responsive.css?v=drive-exact-20261208'* ]]
-[[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="versions-table-body"'* && "$home" == *'id="stat-total-keys"'* && "$home" == *'id="stat-expiring-soon"'* && "$home" == *'id="docs"'* ]]
+[[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="versions-table-body"'* && "$home" == *'id="stat-total-keys"'* && "$home" == *'id="stat-expiring-soon"'* ]]
 ! grep -Eiq 'id="verifier"|verifier-form|id="verify-input-key"|id="verify-product"|id="verify-input-hwid"|id="btn-run-verify"|href="#verifier"|LIVE VERIFIER|Interactive License Verifier' <<<"$home"
 ! grep -Eiq 'id="overview"|id="features"|SECURE YOUR SOFTWARE|WITH ABSOLUTE POWER|WHY CHOOSE UNKNOWN TEAM|ENTER DASHBOARD|TEST KEY VERIFIER' <<<"$home"
 ! grep -Eiq 'EXTRIME|admin123|hex_sec_|/api/licenses|localStorage|onclick=|onsubmit=|oninput=' <<<"$home"
-[[ "$home" == *'https://key-admin-console.onrender.com/api/validate'* ]]
+! grep -Eiq 'id="docs"|href="#docs"|DEVELOPER DOCUMENTATION|Integrate UNKNOWN TEAM into Your Software|data-sdk-tab|sdk-cpp|https://key-admin-console.onrender.com/api/validate' <<<"$home"
 curl -sS -D "$HEADERS" -o /dev/null "$BASE/"
 [[ "$(grep -ic '^Content-Security-Policy:' "$HEADERS")" == 1 ]]
 grep -qi 'https://allowed.example' "$HEADERS"

@@ -129,7 +129,6 @@ function bindUi() {
   byId("form-version")?.addEventListener("submit", publishVersion);
   byId("license-search")?.addEventListener("input", filterKeys);
   document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
-  document.querySelectorAll("[data-sdk-tab]").forEach((button) => button.addEventListener("click", () => switchSdkTab(button.dataset.sdkTab)));
   document.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", () => closeModal(button.dataset.closeModal)));
   document.querySelectorAll('a[href="#dashboard"]').forEach((link) => link.addEventListener("click", (event) => {
     if (!isAuthenticated) { event.preventDefault(); openLoginModal(); }
@@ -371,20 +370,6 @@ function switchTab(tabId) {
   });
   panel.classList.remove("hidden");
   const button = byId(tabId.replace("tab-", "tab-btn-"));
-  button?.classList.remove("border-transparent", "text-zinc-400");
-  button?.classList.add("border-white", "text-white");
-}
-
-function switchSdkTab(sdkId) {
-  const panel = byId(sdkId);
-  if (!panel) return;
-  document.querySelectorAll(".sdk-content").forEach((node) => node.classList.add("hidden"));
-  document.querySelectorAll("[data-sdk-tab]").forEach((button) => {
-    button.classList.remove("border-white", "text-white");
-    button.classList.add("border-transparent", "text-zinc-400");
-  });
-  panel.classList.remove("hidden");
-  const button = $(`[data-sdk-tab="${CSS.escape(sdkId)}"]`);
   button?.classList.remove("border-transparent", "text-zinc-400");
   button?.classList.add("border-white", "text-white");
 }

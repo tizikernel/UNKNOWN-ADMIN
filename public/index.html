@@ -141,7 +141,6 @@
       <!-- Navigation Links -->
       <nav class="hidden md:flex items-center gap-8 text-[12px] font-bold tracking-[0.1em] uppercase text-zinc-300">
         <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
-        <a href="#docs" class="hover:text-white transition-colors">SDK Integration</a>
       </nav>
 
       <!-- Action & Status Badges -->
@@ -296,84 +295,6 @@
       </div>
     </section>
 
-    <!-- Developer SDK Integration Section -->
-    <section id="docs" class="max-w-7xl mx-auto px-6 py-16">
-      <div class="gaming-card p-8 md:p-12 rounded-3xl border border-white/15">
-        <div class="mb-8">
-          <span class="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-400">DEVELOPER DOCUMENTATION</span>
-          <h2 class="text-3xl font-black text-white tracking-tight mt-1">Integrate UNKNOWN TEAM into Your Software</h2>
-          <p class="text-zinc-400 text-sm mt-2">Call the existing HTTPS JSON endpoint with a product, key code, and device fingerprint.</p>
-        </div>
-
-        <!-- SDK Tabs -->
-        <div class="flex border-b border-white/10 gap-4 mb-6 text-xs font-black uppercase tracking-wider">
-          <button data-sdk-tab="sdk-cpp" id="sdk-btn-cpp" class="pb-2 border-b-2 border-white text-white">C++ (DirectX / Native)</button>
-          <button data-sdk-tab="sdk-csharp" id="sdk-btn-csharp" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">C# (.NET)</button>
-          <button data-sdk-tab="sdk-python" id="sdk-btn-python" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">Python</button>
-          <button data-sdk-tab="sdk-curl" id="sdk-btn-curl" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">REST / cURL</button>
-        </div>
-
-        <!-- C++ Code Example -->
-        <div id="sdk-cpp" class="sdk-content relative">
-          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">#include &lt;curl/curl.h&gt;
-#include &lt;string&gt;
-
-int main() {
-  CURL* curl = curl_easy_init();
-  const std::string body = R"({"product":"PROXY","keyCode":"PROXY-XXXXXX-XXXXXX-XXXXXX","deviceFingerprint":"DEVICE-0123456789ABCDEF"})";
-  curl_easy_setopt(curl, CURLOPT_URL, "https://key-admin-console.onrender.com/api/validate");
-  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.c_str());
-  struct curl_slist* headers = nullptr;
-  headers = curl_slist_append(headers, "Content-Type: application/json");
-  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-  const CURLcode result = curl_easy_perform(curl); // Read JSON field: valid
-  curl_slist_free_all(headers);
-  curl_easy_cleanup(curl);
-  return result == CURLE_OK ? 0 : 1;
-}</pre>
-        </div>
-
-        <!-- C# Code Example -->
-        <div id="sdk-csharp" class="sdk-content hidden relative">
-          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">using System.Net.Http.Json;
-
-using var http = new HttpClient();
-var response = await http.PostAsJsonAsync(
-    "https://key-admin-console.onrender.com/api/validate",
-    new { product = "PROXY", keyCode = "PROXY-XXXXXX-XXXXXX-XXXXXX",
-          deviceFingerprint = "DEVICE-0123456789ABCDEF" });
-Console.WriteLine(await response.Content.ReadAsStringAsync());</pre>
-        </div>
-
-        <!-- Python Code Example -->
-        <div id="sdk-python" class="sdk-content hidden relative">
-          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">import requests
-
-response = requests.post(
-    "https://key-admin-console.onrender.com/api/validate",
-    json={
-        "product": "PROXY",
-        "keyCode": "PROXY-XXXXXX-XXXXXX-XXXXXX",
-        "deviceFingerprint": "DEVICE-0123456789ABCDEF",
-    },
-    timeout=15,
-)
-print(response.status_code, response.json())</pre>
-        </div>
-
-        <!-- REST / cURL Code Example -->
-        <div id="sdk-curl" class="sdk-content hidden relative">
-          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">curl -X POST https://key-admin-console.onrender.com/api/validate \
-  -H "Content-Type: application/json" \
-  -d '{
-    "product": "PROXY",
-    "keyCode": "PROXY-XXXXXX-XXXXXX-XXXXXX",
-    "deviceFingerprint": "DEVICE-0123456789ABCDEF"
-  }' </pre>
-        </div>
-      </div>
-    </section>
-
     <!-- Footer -->
     <footer class="border-t border-white/10 bg-[#050507] py-12">
       <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
@@ -386,7 +307,6 @@ print(response.status_code, response.json())</pre>
         </p>
         <div class="flex items-center gap-6 text-[11px] uppercase tracking-wider font-bold text-zinc-400">
           <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
-          <a href="#docs" class="hover:text-white transition-colors">Documentation</a>
         </div>
       </div>
     </footer>
