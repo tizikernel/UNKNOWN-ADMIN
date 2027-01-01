@@ -55,6 +55,7 @@ function clearTokens() {
 
 function setAuthenticated(value) {
   isAuthenticated = Boolean(value);
+  byId("login-screen")?.classList.toggle("hidden", isAuthenticated);
   byId("dashboard")?.classList.toggle("hidden", !isAuthenticated);
   const loginButton = byId("btn-login-trigger");
   if (loginButton) loginButton.textContent = isAuthenticated ? "SIGN OUT" : "SIGN IN";
@@ -104,15 +105,17 @@ function closeModal(id) {
   modal.removeAttribute("aria-modal");
   modal.removeAttribute("role");
 }
-function openLoginModal() {
+function showLoginScreen() {
   if (isAuthenticated) return openDashboard();
   const error = byId("login-error");
   if (error) error.textContent = "";
-  openModal("modal-login");
+  const screen = byId("login-screen");
+  screen?.classList.remove("hidden");
+  screen?.scrollIntoView({ behavior: "smooth", block: "center" });
   window.setTimeout(() => byId("login-password")?.focus(), 30);
 }
 function openDashboard() {
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   const dashboard = byId("dashboard");
   dashboard?.classList.remove("hidden");
   dashboard?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -120,10 +123,10 @@ function openDashboard() {
 
 function bindUi() {
   document.querySelectorAll('[data-action="open-dashboard"]').forEach((button) => button.addEventListener("click", openDashboard));
-  byId("btn-login-trigger")?.addEventListener("click", () => isAuthenticated ? logout() : openLoginModal());
+  byId("btn-login-trigger")?.addEventListener("click", () => isAuthenticated ? logout() : showLoginScreen());
   byId("btn-refresh-dashboard")?.addEventListener("click", () => refreshDashboardData());
-  byId("btn-open-keygen")?.addEventListener("click", () => isAuthenticated ? openModal("modal-keygen") : openLoginModal());
-  byId("btn-open-version")?.addEventListener("click", () => isAuthenticated ? openModal("modal-version") : openLoginModal());
+  byId("btn-open-keygen")?.addEventListener("click", () => isAuthenticated ? openModal("modal-keygen") : showLoginScreen());
+  byId("btn-open-version")?.addEventListener("click", () => isAuthenticated ? openModal("modal-version") : showLoginScreen());
   byId("form-login")?.addEventListener("submit", login);
   byId("form-keygen")?.addEventListener("submit", generateKeys);
   byId("form-version")?.addEventListener("submit", publishVersion);
@@ -131,14 +134,14 @@ function bindUi() {
   document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
   document.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", () => closeModal(button.dataset.closeModal)));
   document.querySelectorAll('a[href="#dashboard"]').forEach((link) => link.addEventListener("click", (event) => {
-    if (!isAuthenticated) { event.preventDefault(); openLoginModal(); }
+    if (!isAuthenticated) { event.preventDefault(); showLoginScreen(); }
   }));
-  ["modal-login", "modal-keygen", "modal-version"].forEach((id) => byId(id)?.addEventListener("click", (event) => {
+  ["modal-keygen", "modal-version"].forEach((id) => byId(id)?.addEventListener("click", (event) => {
     if (event.target === byId(id)) closeModal(id);
   }));
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    ["modal-login", "modal-keygen", "modal-version"].forEach((id) => closeModal(id));
+    ["modal-keygen", "modal-version"].forEach((id) => closeModal(id));
   });
   document.addEventListener("click", handleDelegatedClick);
 }
@@ -197,7 +200,6 @@ async function login(event) {
     setTokens(result);
     if (!sessionToken && !result.csrfToken) throw new Error("The server did not return an authenticated session.");
     if (byId("login-password")) byId("login-password").value = "";
-    closeModal("modal-login");
     setAuthenticated(true);
     const loaded = await refreshDashboardData({ quiet: true });
     openDashboard();
@@ -242,7 +244,7 @@ async function refreshDashboardData({ quiet = false } = {}) {
     if (error.status === 401 || error.status === 403) {
       clearTokens();
       setAuthenticated(false);
-      if (!quiet) openLoginModal();
+      if (!quiet) showLoginScreen();
     }
     if (!quiet) showToast(error.message, "error");
     return false;
@@ -375,7 +377,7 @@ function switchTab(tabId) {
 }
 
 async function resetDeviceById(id) {
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   const key = state.keys.find((item) => String(item.id) === String(id));
   if (!key) return showToast("Key not found. Refresh the dashboard and try again.", "error");
   if (!window.confirm(`Reset the device binding for ${key.key_code}?`)) return;
@@ -397,7 +399,7 @@ async function copyKey(value) {
 
 async function generateKeys(event) {
   event.preventDefault();
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   try {
     const result = await api("/api/keys", {
       method: "POST",
@@ -447,7 +449,7 @@ function openKeyResult(keys) {
 }
 
 function openKeyEditor(id) {
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   const key = state.keys.find((item) => String(item.id) === String(id));
   if (!key) return showToast("Key not found.", "error");
   const modal = document.createElement("div");
@@ -484,7 +486,7 @@ function openKeyEditor(id) {
 
 async function publishVersion(event) {
   event.preventDefault();
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   const errorNode = byId("version-error");
   if (errorNode) errorNode.textContent = "";
   try {
@@ -509,7 +511,7 @@ async function publishVersion(event) {
 }
 
 async function toggleVersion(id, enabled) {
-  if (!isAuthenticated) return openLoginModal();
+  if (!isAuthenticated) return showLoginScreen();
   if (!window.confirm(`${enabled ? "Disable" : "Enable"} this version?`)) return;
   try {
     await api(`/api/versions/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ enabled: !enabled }) });

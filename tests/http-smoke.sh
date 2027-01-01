@@ -42,6 +42,9 @@ home="$(curl -fsS "$BASE/")"
 [[ "$home" == *'UNKNOWN TEAM — Licensing &amp; Authentication'* ]]
 [[ "$home" == *'/assets/css/style_1.css?v=drive-exact-20261208'* && "$home" == *'/assets/css/style_2.css?v=drive-exact-20261208'* ]]
 [[ "$home" == *'/styles.css?v=drive-exact-20261208'* && "$home" == *'/responsive.css?v=drive-exact-20261208'* ]]
+[[ "$home" == *'<section id="login-screen" class="max-w-7xl mx-auto px-6 py-12'*'<section id="dashboard" class="hidden'* ]]
+[[ "$home" == *'id="form-login"'* && "$home" == *'id="login-password"'* && "$home" == *'id="login-error"'* ]]
+! grep -Eiq 'id="login-screen"[^>]*hidden' <<<"$home"
 [[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="versions-table-body"'* && "$home" == *'id="stat-total-keys"'* && "$home" == *'id="stat-expiring-soon"'* ]]
 ! grep -Eiq 'id="verifier"|verifier-form|id="verify-input-key"|id="verify-product"|id="verify-input-hwid"|id="btn-run-verify"|href="#verifier"|LIVE VERIFIER|Interactive License Verifier' <<<"$home"
 ! grep -Eiq 'id="overview"|id="features"|SECURE YOUR SOFTWARE|WITH ABSOLUTE POWER|WHY CHOOSE UNKNOWN TEAM|ENTER DASHBOARD|TEST KEY VERIFIER' <<<"$home"
@@ -52,6 +55,8 @@ curl -sS -D "$HEADERS" -o /dev/null "$BASE/"
 grep -qi 'https://allowed.example' "$HEADERS"
 app_js="$(curl -fsS "$BASE/app.js?v=drive-exact-20261208")"
 [[ "$app_js" == *'const state = { dashboard'* && "$app_js" == *'function setAuthenticated'* && "$app_js" == *'unknown_admin_session'* ]]
+[[ "$app_js" == *'byId("login-screen")?.classList.toggle("hidden", isAuthenticated);'* && "$app_js" == *'"/api/auth/login"'* ]]
+! grep -q 'modal-login' <<<"$app_js"
 for route in '/api/auth/session' '/api/auth/login' '/api/auth/logout' '/api/dashboard' '/api/keys' '/api/events?limit=100' '/api/versions'; do
   [[ "$app_js" == *"$route"* ]] || { echo "Missing frontend API connection: $route" >&2; exit 1; }
 done

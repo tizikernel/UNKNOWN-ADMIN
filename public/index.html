@@ -167,6 +167,36 @@
   <!-- Main Content Container -->
   <main class="relative z-10 flex-1">
 
+    <!-- Sign-in Screen: visible immediately before authentication -->
+    <section id="login-screen" class="max-w-7xl mx-auto px-6 py-12 md:py-16" aria-labelledby="login-title">
+      <div class="max-w-md mx-auto gaming-card p-8 md:p-10 rounded-3xl border border-white/15">
+        <div class="text-center mb-7">
+          <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-14 h-14 mx-auto object-contain mb-4"/>
+          <p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 mb-2">ADMINISTRATOR ACCESS</p>
+          <h1 id="login-title" class="text-2xl font-black text-white tracking-tight uppercase">UNKNOWN TEAM</h1>
+          <p class="text-zinc-400 text-sm mt-2">Sign in to access server management and licensing.</p>
+        </div>
+
+        <form id="form-login" class="space-y-4">
+          <div>
+            <label for="login-username" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Account</label>
+            <input type="text" id="login-username" value="UNKNOWN TEAM Admin" readonly aria-readonly="true"
+                   class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
+          </div>
+          <div>
+            <label for="login-password" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Password</label>
+            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter admin password"
+                   class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
+          </div>
+          <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-zinc-300">
+            Admin access is verified by the existing server. No default credentials are shipped.
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl btn-primary text-[12px] font-black uppercase tracking-widest mt-2">SIGN IN</button>
+          <p id="login-error" class="text-red-400 text-xs mt-3 min-h-4" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
     <!-- Full Dashboard Section -->
     <section id="dashboard" class="hidden max-w-7xl mx-auto px-6 py-16">
       <div class="gaming-card p-6 md:p-10 rounded-3xl border border-white/15">
@@ -311,44 +341,6 @@
       </div>
     </footer>
   </main>
-
-  <!-- Login Modal -->
-  <div id="modal-login" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
-    <div class="gaming-card w-full max-w-md p-8 rounded-3xl border border-white/20 relative">
-      <button type="button" data-close-modal="modal-login" aria-label="Close sign-in" class="absolute top-5 right-5 text-zinc-400 hover:text-white transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
-
-      <div class="text-center mb-6">
-        <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-12 h-12 mx-auto object-contain mb-3"/>
-        <h3 class="text-2xl font-black text-white tracking-tight uppercase">UNKNOWN TEAM</h3>
-        <p class="text-zinc-400 text-xs mt-1">Sign in to access server management & licensing.</p>
-      </div>
-
-      <form id="form-login" class="space-y-4">
-        <div>
-          <label for="login-username" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Account</label>
-          <input type="text" id="login-username" value="UNKNOWN TEAM Admin" readonly aria-readonly="true"
-                 class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
-        </div>
-
-        <div>
-          <label for="login-password" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Password</label>
-          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter admin password"
-                 class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
-        </div>
-
-        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-zinc-300">
-          Admin access is verified by the existing server. No default credentials are shipped.
-        </div>
-
-        <button type="submit" class="w-full py-3.5 rounded-xl btn-primary text-[12px] font-black uppercase tracking-widest mt-2">
-          SIGN IN
-        </button>
-        <p id="login-error" class="text-red-400 text-xs mt-3 min-h-4" role="alert"></p>
-      </form>
-    </div>
-  </div>
 
   <!-- Key Generation Modal -->
   <div id="modal-keygen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
