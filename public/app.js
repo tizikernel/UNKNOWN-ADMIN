@@ -225,7 +225,7 @@ async function logout() {
     setAuthenticated(false);
     closeModal("modal-keygen");
     closeModal("modal-version");
-    byId("overview")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
     showToast("Signed out.", "info");
   }
 }
