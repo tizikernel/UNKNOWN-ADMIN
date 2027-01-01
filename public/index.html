@@ -1,15 +1,689 @@
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080b09" />
-    <title>UNKNOWN TEAM · Admin</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=drive-ui-20261208" />
-    <link rel="stylesheet" href="/responsive.css?v=drive-ui-20261208" />
-  </head>
-  <body><div id="app"></div><script src="/config.js"></script><script src="/app.js?v=drive-ui-20261208"></script></body>
+<!DOCTYPE html>
+<html lang="en" class="inter_fe8b9d92-module__LINzvG__variable geist_a71539c9-module__T19VSG__variable geist_mono_8d43a2aa-module__8Li5zG__variable h-full antialiased dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>UNKNOWN TEAM — Licensing &amp; Authentication</title>
+  <meta name="description" content="UNKNOWN TEAM key management, device validation, version control and activity console."/>
+  <link rel="stylesheet" href="/assets/css/style_1.css?v=drive-exact-20261208"/>
+  <link rel="stylesheet" href="/assets/css/style_2.css?v=drive-exact-20261208"/>
+  <style>
+    :root {
+      --background: #070707;
+      --foreground: #ededed;
+    }
+    body {
+      background-color: #070707;
+      color: #ededed;
+      font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .grid-background {
+      background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .glow-effect {
+      position: relative;
+    }
+    .glow-effect::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.02) 50%, rgba(255,255,255,0.15) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .gaming-card {
+      background: rgba(14, 14, 18, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .gaming-card:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.8), 0 0 20px 2px rgba(255, 255, 255, 0.05);
+    }
+    .banner-container {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.9), 0 0 40px rgba(255, 255, 255, 0.04);
+      background: #050507;
+    }
+    .banner-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.6s ease;
+    }
+    .banner-container:hover .banner-img {
+      transform: scale(1.015);
+    }
+    .btn-primary {
+      background: #ffffff;
+      color: #050507;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.15);
+    }
+    .btn-primary:hover {
+      background: #e4e4e7;
+      transform: scale(1.03);
+      box-shadow: 0 0 35px rgba(255, 255, 255, 0.3);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+      transition: all 0.25s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: scale(1.02);
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #08080a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+  <link rel="icon" href="/unknown-team.jpg" type="image/jpeg"/>
+  <link rel="stylesheet" href="/styles.css?v=drive-exact-20261208"/>
+  <link rel="stylesheet" href="/responsive.css?v=drive-exact-20261208"/>
+</head>
+<body class="min-h-full flex flex-col relative antialiased selection:bg-white selection:text-black">
+
+  <!-- Subtle Cyber Grid Background -->
+  <div class="fixed inset-0 z-0 grid-background pointer-events-none"></div>
+
+  <!-- Interactive Matrix / Particle Canvas -->
+  <canvas id="particle-canvas" class="fixed inset-0 pointer-events-none z-[1]" style="background:transparent"></canvas>
+
+  <!-- Navigation Bar -->
+  <header class="sticky top-0 z-50 w-full border-b border-white/10 bg-[#070707]/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+
+      <!-- Brand Logo & Name -->
+      <a href="#" class="flex items-center gap-3.5 group">
+        <div class="w-11 h-11 rounded-xl bg-white/5 border border-white/15 p-1 flex items-center justify-center group-hover:border-white/40 transition-all shadow-[0_0_15px_rgba(255,255,255,0.05)]">
+          <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-full h-full object-contain filter drop-shadow"/>
+        </div>
+        <div>
+          <span class="font-black text-lg tracking-wider text-white uppercase block leading-tight">UNKNOWN TEAM</span>
+          <span class="text-[9px] font-bold tracking-[0.25em] text-zinc-400 uppercase block">AUTH & LICENSING</span>
+        </div>
+      </a>
+
+      <!-- Navigation Links -->
+      <nav class="hidden md:flex items-center gap-8 text-[12px] font-bold tracking-[0.1em] uppercase text-zinc-300">
+        <a href="#overview" class="hover:text-white transition-colors">Overview</a>
+        <a href="#verifier" class="hover:text-white transition-colors">Key Verifier</a>
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
+        <a href="#docs" class="hover:text-white transition-colors">SDK Integration</a>
+      </nav>
+
+      <!-- Action & Status Badges -->
+      <div class="flex items-center gap-3.5">
+        <!-- Live Server Status Indicator -->
+        <div id="server-status-pill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="server-status-text">API Online</span>
+        </div>
+
+        <!-- Auth Action Buttons -->
+        <button id="btn-open-dashboard" data-action="open-dashboard" class="px-5 py-2.5 rounded-xl btn-primary text-[11px] flex items-center gap-2">
+          <span>DASHBOARD</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+
+        <button id="btn-login-trigger" data-action="open-login" class="px-4 py-2.5 rounded-xl btn-secondary text-[11px]">
+          SIGN IN
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="relative z-10 flex-1">
+
+    <!-- Hero Section -->
+    <section id="overview" class="max-w-7xl mx-auto px-6 pt-16 pb-12 text-center">
+
+      <!-- Top Cyber Tag -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/15 bg-white/5 text-white/90 text-[10px] uppercase tracking-[0.25em] font-black mb-8 animate-pulse shadow-[0_0_20px_rgba(255,255,255,0.06)] backdrop-blur-md">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        UNKNOWN TEAM • LICENSING CONSOLE
+      </div>
+
+      <!-- Main Headline -->
+      <h1 class="text-5xl sm:text-7xl md:text-8xl font-black tracking-tight mb-6 leading-[1.05] text-white">
+        SECURE YOUR SOFTWARE<br/>
+        <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-zinc-300 to-zinc-600">WITH ABSOLUTE POWER</span>
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="text-base sm:text-lg text-zinc-400 max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
+        Manage access keys, device bindings, supported products, versions, and activity through the existing PHP and Supabase service.
+      </p>
+
+      <!-- Primary Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
+        <button data-action="open-dashboard" class="w-full sm:w-auto px-8 py-4 rounded-xl btn-primary text-[12px] flex items-center justify-center gap-2 group">
+          <span>ENTER DASHBOARD</span>
+          <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+
+        <a href="#verifier" class="w-full sm:w-auto px-8 py-4 rounded-xl btn-secondary text-[12px] flex items-center justify-center gap-2">
+          <span>TEST KEY VERIFIER</span>
+        </a>
+
+        <a href="#docs" class="w-full sm:w-auto px-8 py-4 rounded-xl btn-secondary text-[12px] flex items-center justify-center gap-2">
+          <span>SDK INTEGRATION</span>
+        </a>
+      </div>
+
+      <!-- Hero Banner Display -->
+      <div class="banner-container max-w-6xl mx-auto mb-16 glow-effect">
+        <div class="relative">
+          <div class="banner-img brand-banner" role="img" aria-label="UNKNOWN TEAM"><div class="brand-banner-lockup"><img src="/unknown-team.jpg" alt="UNKNOWN TEAM"/><span>TEAM</span></div></div>
+          <div class="absolute bottom-4 left-6 right-6 hidden sm:flex items-center justify-between text-[11px] font-mono text-zinc-400 bg-black/60 backdrop-blur-md px-5 py-3 rounded-xl border border-white/10">
+            <div class="flex items-center gap-3">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="banner-ip-display">PHP API · Supabase</span>
+            </div>
+            <div class="flex items-center gap-6">
+              <span>Device binding</span>
+              <span>Protected admin session</span>
+              <span class="text-zinc-200 font-bold">UNKNOWN TEAM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Ribbon -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto">
+        <div class="gaming-card p-6 rounded-2xl text-center">
+          <div class="text-3xl font-black text-white mb-1" id="stat-total-keys">--</div>
+          <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-zinc-400">Total Keys</div>
+        </div>
+        <div class="gaming-card p-6 rounded-2xl text-center">
+          <div class="text-3xl font-black text-emerald-400 mb-1" id="stat-active-keys">--</div>
+          <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-zinc-400">Active Keys</div>
+        </div>
+        <div class="gaming-card p-6 rounded-2xl text-center">
+          <div class="text-3xl font-black text-white mb-1" id="stat-hwid-locked">--</div>
+          <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-zinc-400">Bound Devices</div>
+        </div>
+        <div class="gaming-card p-6 rounded-2xl text-center">
+          <div class="text-3xl font-black text-cyan-400 mb-1" id="stat-expiring-soon">--</div>
+          <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-zinc-400">Expiring Soon</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Live Key Verifier Widget -->
+    <section id="verifier" class="max-w-5xl mx-auto px-6 py-16">
+      <div class="gaming-card p-8 md:p-12 rounded-3xl relative overflow-hidden border border-white/15">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest font-black text-zinc-300 mb-3">
+              LIVE VERIFIER
+            </div>
+            <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">Interactive License Verifier</h2>
+            <p class="text-zinc-400 text-xs sm:text-sm mt-1">Send a real validation request to the existing PHP/Supabase API.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-use-demo" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-[11px] font-bold border border-white/10 transition-colors">
+              Use Demo Key
+            </button>
+            <button id="btn-new-hwid" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-[11px] font-bold border border-white/10 transition-colors">
+              New Device ID
+            </button>
+          </div>
+        </div>
+
+        <form id="verifier-form" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label for="verify-input-key" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">License Key</label>
+              <input id="verify-input-key" type="text" required placeholder="e.g. PROXY-A1B2C3-D4E5F6-123ABC"
+                     class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white font-mono text-sm focus:outline-none focus:border-white/40 transition-colors"/>
+            </div>
+            <div>
+              <label for="verify-product" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Product</label>
+              <select id="verify-product" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40">
+                <option value="PROXY">PROXY</option><option value="CS2">CS2</option><option value="ROBLOX">ROBLOX</option><option value="FORNITE">Fortnite</option><option value="REMOTE">REMOTE</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="verify-input-hwid" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Device Fingerprint</label>
+            <input id="verify-input-hwid" type="text" required placeholder="DEVICE-0123456789ABCDEF"
+                   class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white font-mono text-sm focus:outline-none focus:border-white/40 transition-colors"/>
+          </div>
+
+          <div class="pt-2 flex flex-col sm:flex-row gap-3">
+            <button type="submit" id="btn-run-verify" class="flex-1 py-3.5 px-6 rounded-xl btn-primary text-[12px] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>AUTHENTICATE & VERIFY LICENSE</span>
+            </button>
+            <button type="button" id="btn-reset-device" class="py-3.5 px-6 rounded-xl btn-secondary text-[12px]">
+              RESET DEVICE BINDING
+            </button>
+          </div>
+        </form>
+
+        <!-- Live Response Output Area -->
+        <div id="verifier-output-card" class="mt-6 p-5 rounded-2xl bg-black/80 border border-white/10 hidden font-mono text-xs">
+          <div class="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+            <span class="text-zinc-400 font-bold uppercase tracking-wider">Server Response</span>
+            <span id="verifier-output-badge" class="px-2 py-0.5 rounded text-[10px] font-bold"></span>
+          </div>
+          <pre id="verifier-output-json" class="text-emerald-400 overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section (Preserving the 6 Core Features) -->
+    <section id="features" class="max-w-7xl mx-auto px-6 py-20">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl md:text-5xl font-black tracking-tight mb-4 text-white uppercase">WHY CHOOSE UNKNOWN TEAM?</h2>
+        <p class="text-zinc-400 max-w-2xl mx-auto text-sm">Key lifecycle, supported-product validation, version management, and recent activity.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Feature 1 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">Protected Admin Access</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Admin sessions use Bearer authentication and CSRF checks for protected write operations.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">Key Management</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Create and manage keys with the supported 1-day, 7-day, and 30-day durations.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">Device Binding</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Validate keys against device fingerprints and reset bindings from the authenticated dashboard.</p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">REST Integration</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Call the documented JSON endpoint from C++, C#, Python, or any HTTP client.</p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">Version Control</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Publish CS2 releases and enable or disable versions through the admin console.</p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="gaming-card p-8 rounded-2xl group">
+          <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:border-white/30 transition-all">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          </div>
+          <h3 class="text-lg font-black tracking-tight mb-2 text-white">Activity History</h3>
+          <p class="text-zinc-400 text-sm leading-relaxed">Review recent key, device, and validation events returned by the existing service.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full Dashboard Section -->
+    <section id="dashboard" class="hidden max-w-7xl mx-auto px-6 py-16">
+      <div class="gaming-card p-6 md:p-10 rounded-3xl border border-white/15">
+
+        <!-- Dashboard Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">MANAGEMENT CONSOLE</span>
+            <h2 class="text-3xl font-black text-white tracking-tight">UNKNOWN TEAM Dashboard</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="btn-refresh-dashboard" class="px-4 py-2 rounded-xl btn-secondary text-[11px] flex items-center gap-2">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Refresh</span>
+            </button>
+            <button id="btn-open-keygen" class="px-4 py-2 rounded-xl btn-primary text-[11px] flex items-center gap-2">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+              <span>Generate Keys</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Navigation Tabs -->
+        <div class="flex border-b border-white/10 mt-6 gap-2 sm:gap-6 overflow-x-auto text-[12px] font-black tracking-wider uppercase">
+          <button data-tab="tab-licenses" id="tab-btn-licenses" class="tab-btn pb-3 px-1 border-b-2 border-white text-white">Licenses</button>
+          <button data-tab="tab-users" id="tab-btn-users" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Versions</button>
+          <button data-tab="tab-apps" id="tab-btn-apps" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Products</button>
+          <button data-tab="tab-logs" id="tab-btn-logs" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Activity Logs</button>
+        </div>
+
+        <!-- TAB: Licenses -->
+        <div id="tab-licenses" class="tab-content mt-6">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
+            <input type="text" id="license-search" placeholder="Search keys or device..."
+                   class="w-full sm:w-80 px-4 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white text-xs focus:outline-none focus:border-white/40"/>
+            <div class="text-xs text-zinc-400">
+              Showing <span id="license-count-display">0</span> keys
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-black/60 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                <tr>
+                  <th class="py-3 px-4">License Key</th>
+                  <th class="py-3 px-4">Product</th>
+                  <th class="py-3 px-4">Duration</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Bound HWID</th>
+                  <th class="py-3 px-4">Expires At</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="licenses-table-body" class="divide-y divide-white/5">
+                <tr>
+                  <td colspan="7" class="py-6 text-center text-zinc-500">Loading keys...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: Versions -->
+        <div id="tab-users" class="tab-content mt-6 hidden">
+          <div class="flex items-center justify-between gap-4 mb-4">
+            <div><h3 class="text-sm font-black uppercase tracking-wider text-white">Version Management</h3><p class="text-zinc-500 text-xs mt-1">Publish CS2 releases or enable and disable existing versions.</p></div>
+            <button type="button" id="btn-open-version" class="px-4 py-2 rounded-xl btn-primary text-[11px]">Publish Version</button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-black/60 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                <tr><th class="py-3 px-4">Version</th><th class="py-3 px-4">Code</th><th class="py-3 px-4">Status</th><th class="py-3 px-4">Minimum</th><th class="py-3 px-4">SHA-256</th><th class="py-3 px-4 text-right">Actions</th></tr>
+              </thead>
+              <tbody id="versions-table-body" class="divide-y divide-white/5"><tr><td colspan="6" class="py-6 text-center text-zinc-500">Loading versions...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB: Products -->
+        <div id="tab-apps" class="tab-content mt-6 hidden">
+          <div id="apps-card-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- TAB: Activity Logs -->
+        <div id="tab-logs" class="tab-content mt-6 hidden">
+          <div class="overflow-x-auto rounded-xl border border-white/10">
+            <table class="w-full text-left text-xs font-mono">
+              <thead class="bg-black/60 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
+                <tr>
+                  <th class="py-3 px-4">Timestamp</th>
+                  <th class="py-3 px-4">Event</th>
+                  <th class="py-3 px-4">Key</th>
+                  <th class="py-3 px-4">Device / Source</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body" class="divide-y divide-white/5">
+                <tr>
+                  <td colspan="4" class="py-6 text-center text-zinc-500">Loading logs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Developer SDK Integration Section -->
+    <section id="docs" class="max-w-7xl mx-auto px-6 py-16">
+      <div class="gaming-card p-8 md:p-12 rounded-3xl border border-white/15">
+        <div class="mb-8">
+          <span class="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-400">DEVELOPER DOCUMENTATION</span>
+          <h2 class="text-3xl font-black text-white tracking-tight mt-1">Integrate UNKNOWN TEAM into Your Software</h2>
+          <p class="text-zinc-400 text-sm mt-2">Call the existing HTTPS JSON endpoint with a product, key code, and device fingerprint.</p>
+        </div>
+
+        <!-- SDK Tabs -->
+        <div class="flex border-b border-white/10 gap-4 mb-6 text-xs font-black uppercase tracking-wider">
+          <button data-sdk-tab="sdk-cpp" id="sdk-btn-cpp" class="pb-2 border-b-2 border-white text-white">C++ (DirectX / Native)</button>
+          <button data-sdk-tab="sdk-csharp" id="sdk-btn-csharp" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">C# (.NET)</button>
+          <button data-sdk-tab="sdk-python" id="sdk-btn-python" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">Python</button>
+          <button data-sdk-tab="sdk-curl" id="sdk-btn-curl" class="pb-2 border-b-2 border-transparent text-zinc-400 hover:text-white">REST / cURL</button>
+        </div>
+
+        <!-- C++ Code Example -->
+        <div id="sdk-cpp" class="sdk-content relative">
+          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">#include &lt;curl/curl.h&gt;
+#include &lt;string&gt;
+
+int main() {
+  CURL* curl = curl_easy_init();
+  const std::string body = R"({"product":"PROXY","keyCode":"PROXY-XXXXXX-XXXXXX-XXXXXX","deviceFingerprint":"DEVICE-0123456789ABCDEF"})";
+  curl_easy_setopt(curl, CURLOPT_URL, "https://key-admin-console.onrender.com/api/validate");
+  curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.c_str());
+  struct curl_slist* headers = nullptr;
+  headers = curl_slist_append(headers, "Content-Type: application/json");
+  curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+  const CURLcode result = curl_easy_perform(curl); // Read JSON field: valid
+  curl_slist_free_all(headers);
+  curl_easy_cleanup(curl);
+  return result == CURLE_OK ? 0 : 1;
+}</pre>
+        </div>
+
+        <!-- C# Code Example -->
+        <div id="sdk-csharp" class="sdk-content hidden relative">
+          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">using System.Net.Http.Json;
+
+using var http = new HttpClient();
+var response = await http.PostAsJsonAsync(
+    "https://key-admin-console.onrender.com/api/validate",
+    new { product = "PROXY", keyCode = "PROXY-XXXXXX-XXXXXX-XXXXXX",
+          deviceFingerprint = "DEVICE-0123456789ABCDEF" });
+Console.WriteLine(await response.Content.ReadAsStringAsync());</pre>
+        </div>
+
+        <!-- Python Code Example -->
+        <div id="sdk-python" class="sdk-content hidden relative">
+          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">import requests
+
+response = requests.post(
+    "https://key-admin-console.onrender.com/api/validate",
+    json={
+        "product": "PROXY",
+        "keyCode": "PROXY-XXXXXX-XXXXXX-XXXXXX",
+        "deviceFingerprint": "DEVICE-0123456789ABCDEF",
+    },
+    timeout=15,
+)
+print(response.status_code, response.json())</pre>
+        </div>
+
+        <!-- REST / cURL Code Example -->
+        <div id="sdk-curl" class="sdk-content hidden relative">
+          <pre class="p-6 rounded-2xl bg-black/90 border border-white/10 text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed">curl -X POST https://key-admin-console.onrender.com/api/validate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "product": "PROXY",
+    "keyCode": "PROXY-XXXXXX-XXXXXX-XXXXXX",
+    "deviceFingerprint": "DEVICE-0123456789ABCDEF"
+  }' </pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-[#050507] py-12">
+      <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="flex items-center gap-3">
+          <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-7 h-7 object-contain"/>
+          <span class="font-black uppercase tracking-[0.2em] text-xs text-white">UNKNOWN TEAM</span>
+        </div>
+        <p class="text-zinc-500 text-[11px] uppercase tracking-wider font-medium">
+          © <span id="current-year">2026</span> UNKNOWN TEAM. PHP · SUPABASE · PROTECTED ADMIN SESSION.
+        </p>
+        <div class="flex items-center gap-6 text-[11px] uppercase tracking-wider font-bold text-zinc-400">
+          <a href="#overview" class="hover:text-white transition-colors">Overview</a>
+          <a href="#verifier" class="hover:text-white transition-colors">Verifier</a>
+          <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
+          <a href="#docs" class="hover:text-white transition-colors">Documentation</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Login Modal -->
+  <div id="modal-login" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+    <div class="gaming-card w-full max-w-md p-8 rounded-3xl border border-white/20 relative">
+      <button type="button" data-close-modal="modal-login" aria-label="Close sign-in" class="absolute top-5 right-5 text-zinc-400 hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <div class="text-center mb-6">
+        <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-12 h-12 mx-auto object-contain mb-3"/>
+        <h3 class="text-2xl font-black text-white tracking-tight uppercase">UNKNOWN TEAM</h3>
+        <p class="text-zinc-400 text-xs mt-1">Sign in to access server management & licensing.</p>
+      </div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label for="login-username" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Account</label>
+          <input type="text" id="login-username" value="UNKNOWN TEAM Admin" readonly aria-readonly="true"
+                 class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Password</label>
+          <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter admin password"
+                 class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-zinc-300">
+          Admin access is verified by the existing server. No default credentials are shipped.
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl btn-primary text-[12px] font-black uppercase tracking-widest mt-2">
+          SIGN IN
+        </button>
+        <p id="login-error" class="text-red-400 text-xs mt-3 min-h-4" role="alert"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Key Generation Modal -->
+  <div id="modal-keygen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+    <div class="gaming-card w-full max-w-lg p-8 rounded-3xl border border-white/20 relative">
+      <button type="button" data-close-modal="modal-keygen" aria-label="Close key generation" class="absolute top-5 right-5 text-zinc-400 hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <h3 class="text-xl font-black text-white tracking-tight uppercase mb-4">Generate License Keys</h3>
+
+      <form id="form-keygen" class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="keygen-duration" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Duration</label>
+            <select id="keygen-duration" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none">
+              <option value="1">1 Day</option>
+              <option value="7">7 Days</option>
+              <option value="30" selected>30 Days (1 Month)</option>
+
+            </select>
+          </div>
+
+          <div>
+            <label for="keygen-count" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Quantity</label>
+            <input type="number" id="keygen-count" min="1" max="50" value="1"
+                   class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none"/>
+          </div>
+        </div>
+
+        <div>
+          <label for="keygen-product" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Product</label>
+          <select id="keygen-product" required class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none"><option value="PROXY">PROXY</option><option value="CS2">CS2</option><option value="ROBLOX">ROBLOX</option><option value="FORNITE">Fortnite</option><option value="REMOTE">REMOTE</option></select>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl btn-primary text-[12px] font-black uppercase tracking-widest mt-2">
+          GENERATE LICENSES
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Version Publishing Modal -->
+  <div id="modal-version" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+    <div class="gaming-card w-full max-w-lg p-8 rounded-3xl border border-white/20 relative max-h-[90vh] overflow-y-auto">
+      <button type="button" data-close-modal="modal-version" aria-label="Close version publishing" class="absolute top-5 right-5 text-zinc-400 hover:text-white transition-colors">×</button>
+      <h3 class="text-xl font-black text-white tracking-tight uppercase mb-4">Publish CS2 Version</h3>
+      <form id="form-version" class="space-y-3">
+        <div class="grid grid-cols-2 gap-4">
+          <label class="version-field">Version<input id="version-number" placeholder="1.0.1" pattern="\d+\.\d+\.\d+" required/></label>
+          <label class="version-field">Version Code<input id="version-code" type="number" min="0" required/></label>
+          <label class="version-field">Minimum Code<input id="version-minimum" type="number" min="0" value="0" required/></label>
+          <label class="version-field">Download URL<input id="version-download" type="url" required/></label>
+          <label class="version-field">Updater URL<input id="version-updater" type="url" required/></label>
+          <label class="version-field">SHA-256<input id="version-sha" minlength="64" maxlength="64" required/></label>
+          <label class="version-field col-span-2">Updater SHA-256<input id="version-updater-sha" minlength="64" maxlength="64" required/></label>
+          <label class="version-field col-span-2">Release Notes<textarea id="version-notes" maxlength="1000"></textarea></label>
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl btn-primary text-[12px] font-black uppercase tracking-widest">Publish Version</button>
+        <p id="version-error" class="text-red-400 text-xs min-h-4" role="alert"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-[1000] flex flex-col gap-3 pointer-events-none"></div>
+  <script src="/config.js?v=drive-exact-20261208"></script>
+  <script src="/app.js?v=drive-exact-20261208"></script>
+</body>
 </html>

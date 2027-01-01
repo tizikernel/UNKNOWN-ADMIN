@@ -39,15 +39,24 @@ done
 BASE="http://127.0.0.1:${PORT}"
 
 home="$(curl -fsS "$BASE/")"
-[[ "$home" == *'UNKNOWN TEAM · Admin'* ]]
-[[ "$home" == *'/styles.css?v=drive-ui-20261208'* && "$home" == *'/responsive.css?v=drive-ui-20261208'* ]]
+[[ "$home" == *'UNKNOWN TEAM — Licensing &amp; Authentication'* ]]
+[[ "$home" == *'/assets/css/style_1.css?v=drive-exact-20261208'* && "$home" == *'/assets/css/style_2.css?v=drive-exact-20261208'* ]]
+[[ "$home" == *'/styles.css?v=drive-exact-20261208'* && "$home" == *'/responsive.css?v=drive-exact-20261208'* ]]
+[[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="verify-product"'* && "$home" == *'id="versions-table-body"'* ]]
+! grep -Eiq 'EXTRIME|admin123|hex_sec_|/api/licenses|localStorage|onclick=|onsubmit=|oninput=' <<<"$home"
+[[ "$home" == *'https://key-admin-console.onrender.com/api/validate'* ]]
 curl -sS -D "$HEADERS" -o /dev/null "$BASE/"
 [[ "$(grep -ic '^Content-Security-Policy:' "$HEADERS")" == 1 ]]
 grep -qi 'https://allowed.example' "$HEADERS"
-app_js="$(curl -fsS "$BASE/app.js?v=drive-ui-20261208")"
-[[ "$app_js" == *'const state'* && "$app_js" == *'class="app-header"'* ]]
-styles="$(curl -fsS "$BASE/styles.css?v=drive-ui-20261208")"
-[[ "$styles" == *'--accent: #c7f36b'* ]]
+app_js="$(curl -fsS "$BASE/app.js?v=drive-exact-20261208")"
+[[ "$app_js" == *'const state = { dashboard'* && "$app_js" == *'function setAuthenticated'* && "$app_js" == *'unknown_admin_session'* ]]
+! grep -q 'localStorage' <<<"$app_js"
+styles="$(curl -fsS "$BASE/styles.css?v=drive-exact-20261208")"
+[[ "$styles" == *'.brand-banner'* && "$styles" == *'aspect-ratio: 3.2 / 1'* ]]
+curl -fsS "$BASE/assets/css/style_2.css?v=drive-exact-20261208" | grep -q '@layer properties'
+curl -fsS "$BASE/assets/css/style_1.css?v=drive-exact-20261208" | grep -q '@font-face'
+curl -fsS "$BASE/assets/fonts/asset_1164527008.woff2" -o /dev/null
+curl -fsS "$BASE/unknown-team.jpg" -o /dev/null
 health="$(curl -fsS "$BASE/api/health")"
 [[ "$health" == *'"ok":true'* ]]
 
