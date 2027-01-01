@@ -42,7 +42,8 @@ home="$(curl -fsS "$BASE/")"
 [[ "$home" == *'UNKNOWN TEAM — Licensing &amp; Authentication'* ]]
 [[ "$home" == *'/assets/css/style_1.css?v=drive-exact-20261208'* && "$home" == *'/assets/css/style_2.css?v=drive-exact-20261208'* ]]
 [[ "$home" == *'/styles.css?v=drive-exact-20261208'* && "$home" == *'/responsive.css?v=drive-exact-20261208'* ]]
-[[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="verify-product"'* && "$home" == *'id="versions-table-body"'* && "$home" == *'id="stat-total-keys"'* && "$home" == *'id="stat-expiring-soon"'* ]]
+[[ "$home" == *'id="dashboard" class="hidden'* && "$home" == *'id="versions-table-body"'* && "$home" == *'id="stat-total-keys"'* && "$home" == *'id="stat-expiring-soon"'* && "$home" == *'id="docs"'* ]]
+! grep -Eiq 'id="verifier"|verifier-form|id="verify-input-key"|id="verify-product"|id="verify-input-hwid"|id="btn-run-verify"|href="#verifier"|LIVE VERIFIER|Interactive License Verifier' <<<"$home"
 ! grep -Eiq 'id="overview"|id="features"|SECURE YOUR SOFTWARE|WITH ABSOLUTE POWER|WHY CHOOSE UNKNOWN TEAM|ENTER DASHBOARD|TEST KEY VERIFIER' <<<"$home"
 ! grep -Eiq 'EXTRIME|admin123|hex_sec_|/api/licenses|localStorage|onclick=|onsubmit=|oninput=' <<<"$home"
 [[ "$home" == *'https://key-admin-console.onrender.com/api/validate'* ]]
@@ -51,9 +52,10 @@ curl -sS -D "$HEADERS" -o /dev/null "$BASE/"
 grep -qi 'https://allowed.example' "$HEADERS"
 app_js="$(curl -fsS "$BASE/app.js?v=drive-exact-20261208")"
 [[ "$app_js" == *'const state = { dashboard'* && "$app_js" == *'function setAuthenticated'* && "$app_js" == *'unknown_admin_session'* ]]
-for route in '/api/auth/session' '/api/auth/login' '/api/auth/logout' '/api/dashboard' '/api/keys' '/api/events?limit=100' '/api/versions' '/api/validate'; do
+for route in '/api/auth/session' '/api/auth/login' '/api/auth/logout' '/api/dashboard' '/api/keys' '/api/events?limit=100' '/api/versions'; do
   [[ "$app_js" == *"$route"* ]] || { echo "Missing frontend API connection: $route" >&2; exit 1; }
 done
+! grep -q '/api/validate' <<<"$app_js"
 [[ "$app_js" == *'/reset-device'* && "$app_js" == *'encodeURIComponent(id)'* ]]
 ! grep -q 'localStorage' <<<"$app_js"
 styles="$(curl -fsS "$BASE/styles.css?v=drive-exact-20261208")"

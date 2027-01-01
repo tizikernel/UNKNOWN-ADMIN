@@ -121,16 +121,12 @@ function openDashboard() {
 function bindUi() {
   document.querySelectorAll('[data-action="open-dashboard"]').forEach((button) => button.addEventListener("click", openDashboard));
   byId("btn-login-trigger")?.addEventListener("click", () => isAuthenticated ? logout() : openLoginModal());
-  byId("btn-use-demo")?.addEventListener("click", fillExampleKey);
-  byId("btn-new-hwid")?.addEventListener("click", generateRandomFingerprint);
-  byId("btn-reset-device")?.addEventListener("click", resetDevicePrompt);
   byId("btn-refresh-dashboard")?.addEventListener("click", () => refreshDashboardData());
   byId("btn-open-keygen")?.addEventListener("click", () => isAuthenticated ? openModal("modal-keygen") : openLoginModal());
   byId("btn-open-version")?.addEventListener("click", () => isAuthenticated ? openModal("modal-version") : openLoginModal());
   byId("form-login")?.addEventListener("submit", login);
   byId("form-keygen")?.addEventListener("submit", generateKeys);
   byId("form-version")?.addEventListener("submit", publishVersion);
-  byId("verifier-form")?.addEventListener("submit", verifyKey);
   byId("license-search")?.addEventListener("input", filterKeys);
   document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
   document.querySelectorAll("[data-sdk-tab]").forEach((button) => button.addEventListener("click", () => switchSdkTab(button.dataset.sdkTab)));
@@ -164,7 +160,6 @@ async function boot() {
   const year = byId("current-year");
   if (year) year.textContent = String(new Date().getFullYear());
   initParticleCanvas();
-  generateRandomFingerprint();
   await checkServerStatus();
   try {
     const session = await api("/api/auth/session");
@@ -392,68 +387,6 @@ function switchSdkTab(sdkId) {
   const button = $(`[data-sdk-tab="${CSS.escape(sdkId)}"]`);
   button?.classList.remove("border-transparent", "text-zinc-400");
   button?.classList.add("border-white", "text-white");
-}
-
-function fillExampleKey() {
-  byId("verify-input-key").value = "PROXY-000000-000000-000000";
-  byId("verify-product").value = "PROXY";
-  generateRandomFingerprint();
-}
-function generateRandomFingerprint() {
-  const bytes = new Uint8Array(12);
-  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
-  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
-  const input = byId("verify-input-hwid");
-  if (input) input.value = `DEVICE-${hex}`;
-}
-
-async function verifyKey(event) {
-  event.preventDefault();
-  const keyCode = String(byId("verify-input-key")?.value || "").trim();
-  const product = String(byId("verify-product")?.value || "PROXY");
-  const deviceFingerprint = String(byId("verify-input-hwid")?.value || "").trim();
-  const output = byId("verifier-output-card");
-  const badge = byId("verifier-output-badge");
-  const json = byId("verifier-output-json");
-  const started = performance.now();
-  const submit = byId("btn-run-verify");
-  if (submit) submit.disabled = true;
-  try {
-    const response = await fetch(`${apiBase}/api/validate`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ product, keyCode, deviceFingerprint, deviceLabel: "UNKNOWN TEAM public verifier" }),
-    });
-    const data = await response.json().catch(() => ({}));
-    const elapsed = (performance.now() - started).toFixed(1);
-    if (output) output.classList.remove("hidden");
-    if (json) json.textContent = JSON.stringify(data, null, 2);
-    const valid = response.ok && data.valid === true;
-    if (badge) {
-      badge.className = `px-2 py-0.5 rounded text-[10px] font-bold ${valid ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-red-500/20 text-red-400 border border-red-500/30"}`;
-      badge.textContent = `${response.status} ${valid ? "VALID" : String(data.reason || "INVALID").toUpperCase()} (${elapsed}ms)`;
-    }
-    showToast(valid ? "Key validated successfully." : `Validation failed: ${data.reason || "invalid key"}.`, valid ? "success" : "error");
-    if (isAuthenticated) await refreshDashboardData({ quiet: true });
-  } catch (error) {
-    if (output) output.classList.remove("hidden");
-    if (json) json.textContent = JSON.stringify({ error: error.message }, null, 2);
-    if (badge) { badge.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/30"; badge.textContent = "NETWORK ERROR"; }
-    showToast(`Validation request failed: ${error.message}`, "error");
-  } finally {
-    if (submit) submit.disabled = false;
-  }
-}
-
-async function resetDevicePrompt() {
-  const keyCode = String(byId("verify-input-key")?.value || "").trim().toUpperCase();
-  if (!keyCode) return showToast("Enter a key before resetting its device binding.", "error");
-  if (!isAuthenticated) return openLoginModal();
-  const key = state.keys.find((item) => String(item.key_code || "").toUpperCase() === keyCode);
-  if (!key) return showToast("This key is not in the current admin key list.", "error");
-  await resetDeviceById(key.id);
 }
 
 async function resetDeviceById(id) {

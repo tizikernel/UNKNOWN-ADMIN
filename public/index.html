@@ -140,7 +140,6 @@
 
       <!-- Navigation Links -->
       <nav class="hidden md:flex items-center gap-8 text-[12px] font-bold tracking-[0.1em] uppercase text-zinc-300">
-        <a href="#verifier" class="hover:text-white transition-colors">Key Verifier</a>
         <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
         <a href="#docs" class="hover:text-white transition-colors">SDK Integration</a>
       </nav>
@@ -168,70 +167,6 @@
 
   <!-- Main Content Container -->
   <main class="relative z-10 flex-1">
-
-    <!-- Interactive Live Key Verifier Widget -->
-    <section id="verifier" class="max-w-5xl mx-auto px-6 py-16">
-      <div class="gaming-card p-8 md:p-12 rounded-3xl relative overflow-hidden border border-white/15">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-          <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/5 border border-white/10 text-[10px] uppercase tracking-widest font-black text-zinc-300 mb-3">
-              LIVE VERIFIER
-            </div>
-            <h2 class="text-2xl md:text-3xl font-black text-white tracking-tight">Interactive License Verifier</h2>
-            <p class="text-zinc-400 text-xs sm:text-sm mt-1">Send a real validation request to the existing PHP/Supabase API.</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btn-use-demo" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-[11px] font-bold border border-white/10 transition-colors">
-              Use Demo Key
-            </button>
-            <button id="btn-new-hwid" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 text-[11px] font-bold border border-white/10 transition-colors">
-              New Device ID
-            </button>
-          </div>
-        </div>
-
-        <form id="verifier-form" class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="md:col-span-2">
-              <label for="verify-input-key" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">License Key</label>
-              <input id="verify-input-key" type="text" required placeholder="e.g. PROXY-A1B2C3-D4E5F6-123ABC"
-                     class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white font-mono text-sm focus:outline-none focus:border-white/40 transition-colors"/>
-            </div>
-            <div>
-              <label for="verify-product" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Product</label>
-              <select id="verify-product" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40">
-                <option value="PROXY">PROXY</option><option value="CS2">CS2</option><option value="ROBLOX">ROBLOX</option><option value="FORNITE">Fortnite</option><option value="REMOTE">REMOTE</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="verify-input-hwid" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Device Fingerprint</label>
-            <input id="verify-input-hwid" type="text" required placeholder="DEVICE-0123456789ABCDEF"
-                   class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white font-mono text-sm focus:outline-none focus:border-white/40 transition-colors"/>
-          </div>
-
-          <div class="pt-2 flex flex-col sm:flex-row gap-3">
-            <button type="submit" id="btn-run-verify" class="flex-1 py-3.5 px-6 rounded-xl btn-primary text-[12px] flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>AUTHENTICATE & VERIFY LICENSE</span>
-            </button>
-            <button type="button" id="btn-reset-device" class="py-3.5 px-6 rounded-xl btn-secondary text-[12px]">
-              RESET DEVICE BINDING
-            </button>
-          </div>
-        </form>
-
-        <!-- Live Response Output Area -->
-        <div id="verifier-output-card" class="mt-6 p-5 rounded-2xl bg-black/80 border border-white/10 hidden font-mono text-xs">
-          <div class="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
-            <span class="text-zinc-400 font-bold uppercase tracking-wider">Server Response</span>
-            <span id="verifier-output-badge" class="px-2 py-0.5 rounded text-[10px] font-bold"></span>
-          </div>
-          <pre id="verifier-output-json" class="text-emerald-400 overflow-x-auto whitespace-pre-wrap leading-relaxed"></pre>
-        </div>
-      </div>
-    </section>
 
     <!-- Full Dashboard Section -->
     <section id="dashboard" class="hidden max-w-7xl mx-auto px-6 py-16">
@@ -450,7 +385,6 @@ print(response.status_code, response.json())</pre>
           © <span id="current-year">2026</span> UNKNOWN TEAM. PHP · SUPABASE · PROTECTED ADMIN SESSION.
         </p>
         <div class="flex items-center gap-6 text-[11px] uppercase tracking-wider font-bold text-zinc-400">
-          <a href="#verifier" class="hover:text-white transition-colors">Verifier</a>
           <a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a>
           <a href="#docs" class="hover:text-white transition-colors">Documentation</a>
         </div>
