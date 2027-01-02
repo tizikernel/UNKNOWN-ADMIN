@@ -34,16 +34,94 @@ try {
         adminLogout();
     }
 
+    if ($path === '/api/panel-users' && $method === 'GET') {
+        requireOwner();
+        $accountType = isset($_GET['type']) ? scalarString($_GET['type']) : null;
+        if ($accountType !== null && !in_array($accountType, ['reseller', 'owner_delegate'], true)) {
+            failRequest(400, 'Tipo de cuenta inválido.');
+        }
+        respondJson(rpc('admin_list_panel_users', adminArgs(['p_account_type' => $accountType])));
+    }
+    if ($path === '/api/panel-users' && $method === 'POST') {
+        rateLimit('write', 30, 60);
+        requireOwner();
+        $body = requestJson();
+        $username = trim(scalarString($body['username'] ?? ''));
+        $password = $body['password'] ?? null;
+        $accountType = scalarString($body['accountType'] ?? '');
+        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/', $username) !== 1) {
+            failRequest(400, 'El usuario debe tener 3–32 caracteres: letras, números, punto, guion o guion bajo.');
+        }
+        if (!is_string($password) || strlen($password) < 12 || strlen($password) > 128) {
+            failRequest(400, 'La contraseña debe tener entre 12 y 128 caracteres.');
+        }
+        if (!in_array($accountType, ['reseller', 'owner_delegate'], true)) {
+            failRequest(400, 'Tipo de cuenta inválido.');
+        }
+        $permissions = normalizePanelPermissions($body['permissions'] ?? [], $accountType);
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        if (!is_string($passwordHash)) {
+            throw new RuntimeException('No se pudo proteger la contraseña.');
+        }
+        $result = rpc('admin_create_panel_user', adminArgs([
+            'p_username' => $username,
+            'p_account_type' => $accountType,
+            'p_password_hash' => $passwordHash,
+            'p_permissions' => $permissions,
+        ]));
+        respondJson(validationObject($result), 201);
+    }
+    if (preg_match('#^/api/panel-users/([^/]+)$#', $path, $match) === 1 && $method === 'PATCH') {
+        rateLimit('write', 30, 60);
+        requireOwner();
+        if (!validUuid($match[1])) {
+            failRequest(400, 'Identificador inválido.');
+        }
+        $body = requestJson();
+        $permissions = array_key_exists('permissions', $body)
+            ? normalizePanelPermissions($body['permissions'], 'owner_delegate')
+            : null;
+        $active = $body['active'] ?? null;
+        if ($active !== null && !is_bool($active)) {
+            failRequest(400, 'active debe ser booleano.');
+        }
+        $passwordHash = null;
+        if (array_key_exists('password', $body)) {
+            $password = $body['password'];
+            if (!is_string($password) || strlen($password) < 12 || strlen($password) > 128) {
+                failRequest(400, 'La contraseña debe tener entre 12 y 128 caracteres.');
+            }
+            $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+            if (!is_string($passwordHash)) {
+                throw new RuntimeException('No se pudo proteger la contraseña.');
+            }
+        }
+        if ($permissions === null && $active === null && $passwordHash === null) {
+            failRequest(400, 'Debes cambiar permisos, estado o contraseña.');
+        }
+        respondJson(rpc('admin_update_panel_user', adminArgs([
+            'p_user_id' => $match[1],
+            'p_permissions' => $permissions,
+            'p_active' => $active,
+            'p_password_hash' => $passwordHash,
+        ])));
+    }
+
+    if ($path === '/api/stats' && $method === 'GET') {
+        requirePermission('stats.view');
+        respondJson(rpc('admin_panel_statistics', adminArgs()));
+    }
+
     if ($path === '/api/dashboard' && $method === 'GET') {
-        requireAdmin();
+        requirePermission('dashboard.view');
         respondJson(rpc('admin_dashboard', adminArgs()));
     }
     if ($path === '/api/keys' && $method === 'GET') {
-        requireAdmin();
+        requirePermission('keys.view');
         respondJson(rpc('admin_list_keys', adminArgs()));
     }
     if ($path === '/api/events' && $method === 'GET') {
-        requireAdmin();
+        requirePermission('activity.view');
         $requested = $_GET['limit'] ?? null;
         $limit = is_numeric($requested) ? (int) $requested : 100;
         if ($limit === 0) {
@@ -60,12 +138,12 @@ try {
         respondJson(validationObject(rpc('get_cs2_update_policy', ['p_version_code' => $versionCode])));
     }
     if ($path === '/api/versions' && $method === 'GET') {
-        requireAdmin();
+        requirePermission('versions.view');
         respondJson(rpc('admin_list_app_versions', adminArgs()));
     }
     if ($path === '/api/versions' && $method === 'POST') {
         rateLimit('write', 30, 60);
-        requireAdmin();
+        requirePermission('versions.manage');
         $body = requestJson();
         $version = trim((string) ($body['version'] ?? ''));
         $versionCode = safeInteger($body['versionCode'] ?? null);
@@ -88,7 +166,7 @@ try {
     }
     if (preg_match('#^/api/versions/([^/]+)$#', $path, $match) === 1 && $method === 'PATCH') {
         rateLimit('write', 30, 60);
-        requireAdmin();
+        requirePermission('versions.manage');
         if (!validUuid($match[1])) {
             failRequest(400, 'Identificador inválido.');
         }
@@ -101,7 +179,7 @@ try {
 
     if ($path === '/api/keys' && $method === 'POST') {
         rateLimit('write', 30, 60);
-        requireAdmin();
+        requirePermission('keys.create');
         $body = requestJson();
         $productInput = scalarString($body['product'] ?? '');
         $product = strtoupper(trim($productInput !== '' ? $productInput : 'REMOTE'));
@@ -132,7 +210,7 @@ try {
     }
     if (preg_match('#^/api/keys/([^/]+)$#', $path, $match) === 1 && $method === 'PATCH') {
         rateLimit('write', 30, 60);
-        requireAdmin();
+        requirePermission('keys.manage');
         if (!validUuid($match[1])) {
             failRequest(400, 'Identificador inválido.');
         }
@@ -163,7 +241,7 @@ try {
     }
     if (preg_match('#^/api/keys/([^/]+)/reset-device$#', $path, $match) === 1 && $method === 'POST') {
         rateLimit('write', 30, 60);
-        requireAdmin();
+        requirePermission('keys.reset_device');
         if (!validUuid($match[1])) {
             failRequest(400, 'Identificador inválido.');
         }

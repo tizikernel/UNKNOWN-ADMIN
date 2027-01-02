@@ -112,8 +112,8 @@
     }
   </style>
   <link rel="icon" href="/unknown-team.jpg" type="image/jpeg"/>
-  <link rel="stylesheet" href="/styles.css?v=drive-exact-20261208"/>
-  <link rel="stylesheet" href="/responsive.css?v=drive-exact-20261208"/>
+  <link rel="stylesheet" href="/styles.css?v=panel-accounts-20270102"/>
+  <link rel="stylesheet" href="/responsive.css?v=panel-accounts-20270102"/>
 </head>
 <body class="min-h-full flex flex-col relative antialiased selection:bg-white selection:text-black">
 
@@ -168,8 +168,8 @@
   <main class="relative z-10 flex-1">
 
     <!-- Sign-in Screen: visible immediately before authentication -->
-    <section id="login-screen" class="max-w-7xl mx-auto px-6 py-12 md:py-16" aria-labelledby="login-title">
-      <div class="max-w-md mx-auto gaming-card p-8 md:p-10 rounded-3xl border border-white/15">
+    <section id="login-screen" class="login-screen w-full min-h-[calc(100svh-5rem)] grid place-items-center px-4 py-6 md:px-8" aria-labelledby="login-title">
+      <div class="w-full max-w-xl mx-auto gaming-card p-6 sm:p-9 md:p-12 rounded-3xl border border-white/15">
         <div class="text-center mb-7">
           <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-14 h-14 mx-auto object-contain mb-4"/>
           <p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 mb-2">ADMINISTRATOR ACCESS</p>
@@ -180,7 +180,7 @@
         <form id="form-login" class="space-y-4">
           <div>
             <label for="login-username" class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mb-2">Account</label>
-            <input type="text" id="login-username" value="UNKNOWN TEAM Admin" readonly aria-readonly="true"
+            <input type="text" id="login-username" value="UNKNOWN TEAM Admin" required autocomplete="username" placeholder="Username"
                    class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm focus:outline-none focus:border-white/40"/>
           </div>
           <div>
@@ -198,29 +198,35 @@
     </section>
 
     <!-- Full Dashboard Section -->
-    <section id="dashboard" class="hidden max-w-7xl mx-auto px-6 py-16">
-      <div class="gaming-card p-6 md:p-10 rounded-3xl border border-white/15">
+    <section id="dashboard" class="hidden w-full px-2 sm:px-4 py-3 md:py-5">
+      <div class="gaming-card w-full min-h-[calc(100svh-7rem)] p-4 sm:p-6 md:p-9 rounded-2xl md:rounded-3xl border border-white/15">
 
         <!-- Dashboard Header -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
-          <div>
+          <div class="flex items-center gap-3">
+            <button type="button" id="btn-menu-toggle" aria-label="Open panel menu" aria-expanded="false" class="w-11 h-11 shrink-0 rounded-xl btn-secondary flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div>
             <span class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">MANAGEMENT CONSOLE</span>
-            <h2 class="text-3xl font-black text-white tracking-tight">UNKNOWN TEAM Dashboard</h2>
+            <h2 id="dashboard-view-title" class="text-2xl sm:text-3xl font-black text-white tracking-tight">UNKNOWN TEAM Dashboard</h2>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <button id="btn-refresh-dashboard" class="px-4 py-2 rounded-xl btn-secondary text-[11px] flex items-center gap-2">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
               <span>Refresh</span>
             </button>
-            <button id="btn-open-keygen" class="px-4 py-2 rounded-xl btn-primary text-[11px] flex items-center gap-2">
+            <button id="btn-open-keygen" data-permission="keys.create" class="px-4 py-2 rounded-xl btn-primary text-[11px] flex items-center gap-2">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
               <span>Generate Keys</span>
             </button>
           </div>
         </div>
 
+        <section id="dashboard-page-overview" class="dashboard-page mt-6">
         <!-- Live metrics loaded from the authenticated PHP API -->
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mt-6">
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="gaming-card p-5 rounded-2xl text-center">
             <div class="text-3xl font-black text-white mb-1" id="stat-total-keys">--</div>
             <div class="text-[11px] uppercase tracking-[0.15em] font-bold text-zinc-400">Total Keys</div>
@@ -239,16 +245,59 @@
           </div>
         </div>
 
-        <!-- Dashboard Navigation Tabs -->
-        <div class="flex border-b border-white/10 mt-6 gap-2 sm:gap-6 overflow-x-auto text-[12px] font-black tracking-wider uppercase">
-          <button data-tab="tab-licenses" id="tab-btn-licenses" class="tab-btn pb-3 px-1 border-b-2 border-white text-white">Licenses</button>
-          <button data-tab="tab-users" id="tab-btn-users" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Versions</button>
-          <button data-tab="tab-apps" id="tab-btn-apps" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Products</button>
-          <button data-tab="tab-logs" id="tab-btn-logs" class="tab-btn pb-3 px-1 border-b-2 border-transparent text-zinc-400 hover:text-white">Activity Logs</button>
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mt-6">
+          <article class="gaming-card rounded-2xl p-5 xl:col-span-2"><h3 class="text-sm font-black uppercase tracking-wider text-white mb-4">Actividad · últimos 14 días</h3><div id="chart-overview-activity" class="chart-container min-h-[220px]" aria-live="polite"></div></article>
+          <article class="gaming-card rounded-2xl p-5"><h3 class="text-sm font-black uppercase tracking-wider text-white mb-4">Claves por producto</h3><div id="chart-overview-products" class="chart-container min-h-[220px]" aria-live="polite"></div></article>
         </div>
+        </section>
+
+        <section id="dashboard-page-stats" class="dashboard-page hidden mt-6">
+          <div class="mb-6"><p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">ANÁLISIS</p><h3 class="text-2xl font-black text-white">Estadísticas y gráficos</h3><p class="text-zinc-400 text-sm mt-1">Datos agregados del servicio PHP y Supabase.</p></div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <article class="gaming-card rounded-2xl p-5 xl:col-span-2"><h4 class="text-sm font-black uppercase tracking-wider text-white mb-4">Actividad diaria</h4><div id="chart-daily-activity" class="chart-container min-h-[280px]"></div></article>
+            <article class="gaming-card rounded-2xl p-5"><h4 class="text-sm font-black uppercase tracking-wider text-white mb-4">Claves por producto</h4><div id="chart-products" class="chart-container min-h-[260px]"></div></article>
+            <article class="gaming-card rounded-2xl p-5"><h4 class="text-sm font-black uppercase tracking-wider text-white mb-4">Estado de claves</h4><div id="chart-statuses" class="chart-container min-h-[260px]"></div></article>
+          </div>
+        </section>
+
+        <section id="dashboard-page-resellers" class="dashboard-page hidden mt-6">
+          <div class="mb-6"><p class="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-400">CUENTAS PREPARADAS PARA EL PORTAL</p><h3 class="text-2xl font-black text-white">Revendedores</h3><p class="text-zinc-400 text-sm mt-1">Las contraseñas se guardan cifradas. Estas cuentas no reciben acceso a datos ni herramientas Owner; quedan listas para el futuro portal de revendedores.</p></div>
+          <form id="form-create-reseller" class="gaming-card rounded-2xl p-5 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <label class="account-field">Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="off" placeholder="revendedor01"/></label>
+            <label class="account-field">Contraseña inicial<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="Mínimo 12 caracteres"/></label>
+            <button type="submit" class="px-5 py-3 rounded-xl btn-primary text-xs font-black uppercase">Crear cuenta</button>
+          </form>
+          <p id="reseller-form-error" class="text-red-400 text-xs mt-2 min-h-4" role="alert"></p>
+          <div class="mt-6"><h4 class="text-sm font-black uppercase tracking-wider text-white mb-3">Cuentas existentes</h4><div id="reseller-users-list" class="space-y-3"><p class="text-zinc-500 text-sm">Cargando cuentas...</p></div></div>
+        </section>
+
+        <section id="dashboard-page-owner-access" class="dashboard-page hidden mt-6">
+          <div class="mb-6"><p class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-300">ACCESO DELEGADO</p><h3 class="text-2xl font-black text-white">Accesos Owner</h3><p class="text-zinc-400 text-sm mt-1">Crea cuentas limitadas y selecciona qué pueden consultar o modificar. Solo el Owner principal puede administrar usuarios.</p></div>
+          <form id="form-create-owner-delegate" class="gaming-card rounded-2xl p-5 md:p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label class="account-field">Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="off" placeholder="operador01"/></label>
+              <label class="account-field">Contraseña inicial<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="Mínimo 12 caracteres"/></label>
+            </div>
+            <fieldset><legend class="text-sm font-black uppercase tracking-wider text-white mb-3">Permisos que autorizas</legend><div class="permission-grid">
+              <label><input type="checkbox" name="permissions" value="dashboard.view"/> Ver panel y métricas</label>
+              <label><input type="checkbox" name="permissions" value="stats.view"/> Ver estadísticas y gráficos</label>
+              <label><input type="checkbox" name="permissions" value="keys.view"/> Ver licencias</label>
+              <label><input type="checkbox" name="permissions" value="keys.create"/> Crear licencias</label>
+              <label><input type="checkbox" name="permissions" value="keys.manage"/> Modificar licencias</label>
+              <label><input type="checkbox" name="permissions" value="keys.reset_device"/> Restablecer dispositivos</label>
+              <label><input type="checkbox" name="permissions" value="activity.view"/> Ver actividad</label>
+              <label><input type="checkbox" name="permissions" value="versions.view"/> Ver versiones</label>
+              <label><input type="checkbox" name="permissions" value="versions.manage"/> Publicar/administrar versiones</label>
+              <label><input type="checkbox" name="permissions" value="products.view"/> Ver productos</label>
+            </div></fieldset>
+            <button type="submit" class="px-5 py-3 rounded-xl btn-primary text-xs font-black uppercase">Crear acceso limitado</button>
+          </form>
+          <p id="owner-form-error" class="text-red-400 text-xs mt-2 min-h-4" role="alert"></p>
+          <div class="mt-6"><h4 class="text-sm font-black uppercase tracking-wider text-white mb-3">Accesos existentes</h4><div id="owner-users-list" class="space-y-3"><p class="text-zinc-500 text-sm">Cargando cuentas...</p></div></div>
+        </section>
 
         <!-- TAB: Licenses -->
-        <div id="tab-licenses" class="tab-content mt-6">
+        <div id="dashboard-page-licenses" class="dashboard-page hidden mt-6">
           <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
             <input type="text" id="license-search" placeholder="Search keys or device..."
                    class="w-full sm:w-80 px-4 py-2.5 rounded-xl bg-black/60 border border-white/15 text-white text-xs focus:outline-none focus:border-white/40"/>
@@ -280,10 +329,10 @@
         </div>
 
         <!-- TAB: Versions -->
-        <div id="tab-users" class="tab-content mt-6 hidden">
+        <div id="dashboard-page-versions" class="dashboard-page hidden mt-6">
           <div class="flex items-center justify-between gap-4 mb-4">
             <div><h3 class="text-sm font-black uppercase tracking-wider text-white">Version Management</h3><p class="text-zinc-500 text-xs mt-1">Publish CS2 releases or enable and disable existing versions.</p></div>
-            <button type="button" id="btn-open-version" class="px-4 py-2 rounded-xl btn-primary text-[11px]">Publish Version</button>
+            <button type="button" id="btn-open-version" data-permission="versions.manage" class="px-4 py-2 rounded-xl btn-primary text-[11px]">Publish Version</button>
           </div>
           <div class="overflow-x-auto rounded-xl border border-white/10">
             <table class="w-full text-left text-xs font-mono">
@@ -296,14 +345,14 @@
         </div>
 
         <!-- TAB: Products -->
-        <div id="tab-apps" class="tab-content mt-6 hidden">
+        <div id="dashboard-page-products" class="dashboard-page hidden mt-6">
           <div id="apps-card-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Rendered by JS -->
           </div>
         </div>
 
         <!-- TAB: Activity Logs -->
-        <div id="tab-logs" class="tab-content mt-6 hidden">
+        <div id="dashboard-page-activity" class="dashboard-page hidden mt-6">
           <div class="overflow-x-auto rounded-xl border border-white/10">
             <table class="w-full text-left text-xs font-mono">
               <thead class="bg-black/60 text-zinc-400 uppercase text-[10px] tracking-wider border-b border-white/10">
@@ -325,8 +374,24 @@
       </div>
     </section>
 
+    <div id="dashboard-menu-backdrop" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm" aria-hidden="true"></div>
+    <aside id="dashboard-menu" class="hidden fixed inset-y-0 left-0 z-[100] w-[min(88vw,360px)] overflow-y-auto border-r border-white/15 bg-[#09090b] p-5 shadow-2xl" aria-label="Panel navigation">
+      <div class="flex items-center justify-between pb-5 border-b border-white/10"><div><p class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">UNKNOWN TEAM</p><h3 class="text-lg font-black text-white">Menú Owner</h3></div><button type="button" id="btn-menu-close" aria-label="Close menu" class="w-10 h-10 rounded-xl btn-secondary text-xl">×</button></div>
+      <nav class="space-y-2 mt-5">
+        <button type="button" data-view="overview" data-permission="dashboard.view" class="menu-item">Panel</button>
+        <button type="button" data-view="licenses" data-permission="keys.view" class="menu-item">Licencias</button>
+        <button type="button" data-view="stats" data-permission="stats.view" class="menu-item">Estadísticas y gráficos</button>
+        <button type="button" data-view="resellers" data-owner-only="true" class="menu-item">Revendedores</button>
+        <button type="button" data-view="owner-access" data-owner-only="true" class="menu-item">Accesos Owner</button>
+        <button type="button" data-view="versions" data-permission="versions.view" class="menu-item">Versiones</button>
+        <button type="button" data-view="products" data-permission="products.view" class="menu-item">Productos</button>
+        <button type="button" data-view="activity" data-permission="activity.view" class="menu-item">Actividad</button>
+      </nav>
+      <p id="panel-account-label" class="mt-8 pt-4 border-t border-white/10 text-xs text-zinc-500"></p>
+    </aside>
+
     <!-- Footer -->
-    <footer class="border-t border-white/10 bg-[#050507] py-12">
+    <footer id="page-footer" class="border-t border-white/10 bg-[#050507] py-12">
       <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="flex items-center gap-3">
           <img src="/unknown-team.jpg" alt="UNKNOWN TEAM" class="w-7 h-7 object-contain"/>
@@ -408,6 +473,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-6 right-6 z-[1000] flex flex-col gap-3 pointer-events-none"></div>
   <script src="/config.js?v=drive-exact-20261208"></script>
-  <script src="/app.js?v=drive-exact-20261208"></script>
+  <script src="/app.js?v=panel-accounts-20270102"></script>
 </body>
 </html>

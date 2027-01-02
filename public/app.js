@@ -1,4 +1,4 @@
-const state = { dashboard: null, keys: [], events: [], versions: [], activeTab: "tab-licenses" };
+const state = { dashboard: null, keys: [], events: [], versions: [], stats: null, user: null, panelUsers: { reseller: [], owner_delegate: [] }, activeView: "overview" };
 const PRODUCTS = [
   { id: "CS2", label: "CS2" },
   { id: "ROBLOX", label: "ROBLOX" },
@@ -19,6 +19,8 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
 };
 const toList = (value, property) => Array.isArray(value) ? value : (Array.isArray(value?.[property]) ? value[property] : []);
+const hasPermission = (permission) => state.user?.role === "owner" || (state.user?.role === "owner_delegate" && Array.isArray(state.user.permissions) && state.user.permissions.includes(permission));
+const canManageUsers = () => state.user?.role === "owner";
 
 async function api(path, options = {}) {
   const headers = { Accept: "application/json", ...(options.headers || {}) };
@@ -55,12 +57,16 @@ function clearTokens() {
 
 function setAuthenticated(value) {
   isAuthenticated = Boolean(value);
+  document.body.classList.toggle("is-authenticated", isAuthenticated);
+  if (!isAuthenticated) state.user = null;
   byId("login-screen")?.classList.toggle("hidden", isAuthenticated);
   byId("dashboard")?.classList.toggle("hidden", !isAuthenticated);
   const loginButton = byId("btn-login-trigger");
   if (loginButton) loginButton.textContent = isAuthenticated ? "SIGN OUT" : "SIGN IN";
   const dashboardButton = byId("btn-open-dashboard");
   if (dashboardButton?.firstElementChild) dashboardButton.firstElementChild.textContent = isAuthenticated ? "OPEN DASHBOARD" : "DASHBOARD";
+  applyRoleVisibility();
+  if (!isAuthenticated) closeDashboardMenu();
 }
 
 function showToast(message, type = "info") {
@@ -118,6 +124,7 @@ function openDashboard() {
   if (!isAuthenticated) return showLoginScreen();
   const dashboard = byId("dashboard");
   dashboard?.classList.remove("hidden");
+  switchDashboardView(preferredDashboardView(), false);
   dashboard?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -127,11 +134,16 @@ function bindUi() {
   byId("btn-refresh-dashboard")?.addEventListener("click", () => refreshDashboardData());
   byId("btn-open-keygen")?.addEventListener("click", () => isAuthenticated ? openModal("modal-keygen") : showLoginScreen());
   byId("btn-open-version")?.addEventListener("click", () => isAuthenticated ? openModal("modal-version") : showLoginScreen());
+  byId("btn-menu-toggle")?.addEventListener("click", openDashboardMenu);
+  byId("btn-menu-close")?.addEventListener("click", closeDashboardMenu);
+  byId("dashboard-menu-backdrop")?.addEventListener("click", closeDashboardMenu);
   byId("form-login")?.addEventListener("submit", login);
   byId("form-keygen")?.addEventListener("submit", generateKeys);
   byId("form-version")?.addEventListener("submit", publishVersion);
+  byId("form-create-reseller")?.addEventListener("submit", (event) => createPanelUser(event, "reseller"));
+  byId("form-create-owner-delegate")?.addEventListener("submit", (event) => createPanelUser(event, "owner_delegate"));
   byId("license-search")?.addEventListener("input", filterKeys);
-  document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => switchTab(button.dataset.tab)));
+  document.querySelectorAll("[data-view]").forEach((button) => button.addEventListener("click", () => switchDashboardView(button.dataset.view)));
   document.querySelectorAll("[data-close-modal]").forEach((button) => button.addEventListener("click", () => closeModal(button.dataset.closeModal)));
   document.querySelectorAll('a[href="#dashboard"]').forEach((link) => link.addEventListener("click", (event) => {
     if (!isAuthenticated) { event.preventDefault(); showLoginScreen(); }
@@ -142,11 +154,17 @@ function bindUi() {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     ["modal-keygen", "modal-version"].forEach((id) => closeModal(id));
+    closeDashboardMenu();
   });
   document.addEventListener("click", handleDelegatedClick);
+  document.addEventListener("submit", handleDelegatedSubmit);
 }
 
 function handleDelegatedClick(event) {
+  const toggleUser = event.target.closest("[data-user-toggle]");
+  if (toggleUser) { updatePanelUser(toggleUser.dataset.userToggle, { active: toggleUser.dataset.active !== "true" }); return; }
+  const editUser = event.target.closest("[data-user-edit]");
+  if (editUser) { byId(`user-editor-${editUser.dataset.userEdit}`)?.classList.toggle("hidden"); return; }
   const copyButton = event.target.closest("[data-copy-key]");
   if (copyButton) { copyKey(copyButton.dataset.copyKey); return; }
   const manageButton = event.target.closest("[data-manage-key]");
@@ -155,6 +173,20 @@ function handleDelegatedClick(event) {
   if (resetButton) { resetDeviceById(resetButton.dataset.resetKey); return; }
   const versionButton = event.target.closest("[data-version-toggle]");
   if (versionButton) toggleVersion(versionButton.dataset.versionToggle, versionButton.dataset.enabled === "true");
+}
+
+function handleDelegatedSubmit(event) {
+  const form = event.target.closest("form[data-user-editor]");
+  if (!form) return;
+  event.preventDefault();
+  const patch = {};
+  if (form.dataset.accountType === "owner_delegate") {
+    patch.permissions = Array.from(form.querySelectorAll('input[name="permissions"]:checked')).map((input) => input.value);
+  }
+  const password = form.elements.namedItem("password")?.value || "";
+  if (password) patch.password = password;
+  if (!Object.keys(patch).length) return showToast("Escribe una nueva contraseña antes de guardar.", "error");
+  updatePanelUser(form.dataset.userEditor, patch);
 }
 
 async function boot() {
@@ -166,8 +198,10 @@ async function boot() {
   try {
     const session = await api("/api/auth/session");
     setTokens(session);
+    state.user = { username: session.username || "UNKNOWN TEAM Admin", role: session.role || "owner", permissions: toList(session.permissions) };
     setAuthenticated(true);
     await refreshDashboardData({ quiet: true });
+    switchDashboardView(preferredDashboardView(), false);
   } catch {
     clearTokens();
     setAuthenticated(false);
@@ -195,15 +229,17 @@ async function login(event) {
   const errorNode = byId("login-error");
   if (errorNode) errorNode.textContent = "";
   const password = byId("login-password")?.value || "";
+  const username = byId("login-username")?.value.trim() || "UNKNOWN TEAM Admin";
   try {
-    const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ password }) });
+    const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ username, password }) });
     setTokens(result);
     if (!sessionToken && !result.csrfToken) throw new Error("The server did not return an authenticated session.");
+    state.user = { username: result.username || username, role: result.role || "owner", permissions: toList(result.permissions) };
     if (byId("login-password")) byId("login-password").value = "";
     setAuthenticated(true);
     const loaded = await refreshDashboardData({ quiet: true });
     openDashboard();
-    if (loaded === false) showToast("Signed in, but dashboard data could not be loaded.", "error");
+    if (loaded === false) showToast("Signed in, but some authorized panel data could not be loaded.", "error");
     showToast("Signed in to UNKNOWN TEAM.", "success");
   } catch (error) {
     if (errorNode) errorNode.textContent = error.message;
@@ -228,33 +264,40 @@ async function logout() {
 
 async function refreshDashboardData({ quiet = false } = {}) {
   if (!isAuthenticated) return;
-  try {
-    const [dashboard, keys, events, versions] = await Promise.all([
-      api("/api/dashboard"),
-      api("/api/keys"),
-      api("/api/events?limit=100"),
-      api("/api/versions"),
-    ]);
-    state.dashboard = dashboard;
-    state.keys = toList(keys, "keys");
-    state.events = toList(events, "events");
-    state.versions = toList(versions, "versions");
-    renderDashboardData();
-  } catch (error) {
-    if (error.status === 401 || error.status === 403) {
+  const requests = [];
+  if (hasPermission("dashboard.view")) requests.push(["dashboard", "/api/dashboard"]);
+  if (hasPermission("keys.view")) requests.push(["keys", "/api/keys"]);
+  if (hasPermission("activity.view")) requests.push(["events", "/api/events?limit=100"]);
+  if (hasPermission("versions.view")) requests.push(["versions", "/api/versions"]);
+  if (hasPermission("stats.view")) requests.push(["stats", "/api/stats"]);
+  const results = await Promise.allSettled(requests.map(([, path]) => api(path)));
+  let failed = false;
+  for (let index = 0; index < results.length; index += 1) {
+    const result = results[index];
+    const [key] = requests[index];
+    if (result.status === "fulfilled") {
+      if (key === "keys") state.keys = toList(result.value, "keys");
+      else if (key === "events") state.events = toList(result.value, "events");
+      else if (key === "versions") state.versions = toList(result.value, "versions");
+      else state[key] = result.value;
+      continue;
+    }
+    failed = true;
+    if (result.reason?.status === 401) {
       clearTokens();
       setAuthenticated(false);
       if (!quiet) showLoginScreen();
+      return false;
     }
-    if (!quiet) showToast(error.message, "error");
-    return false;
+    if (!quiet && result.reason?.status !== 403) showToast(result.reason?.message || "Could not load panel data.", "error");
   }
-  return true;
+  renderDashboardData();
+  return !failed;
 }
 
 function renderDashboardData() {
   const data = state.dashboard || {};
-  const value = (id, field) => { const node = byId(id); if (node) node.textContent = String(data[field] ?? 0); };
+  const value = (id, field) => { const node = byId(id); if (node) node.textContent = hasPermission("dashboard.view") ? String(data[field] ?? 0) : "—"; };
   value("stat-total-keys", "total_keys");
   value("stat-active-keys", "active_keys");
   value("stat-hwid-locked", "bound_devices");
@@ -263,6 +306,7 @@ function renderDashboardData() {
   renderVersionsTable();
   renderProducts();
   renderActivity();
+  renderCharts();
 }
 
 function keyProductStats(productId) {
@@ -300,7 +344,7 @@ function renderKeysTable(list = state.keys) {
       <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${escapeHtml(status)}</span></td>
       <td class="py-3.5 px-4 text-zinc-400">${device}</td>
       <td class="py-3.5 px-4 text-zinc-500">${formatDate(key.expires_at)}</td>
-      <td class="py-3.5 px-4 text-right space-x-2"><button type="button" data-reset-key="${id}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] text-zinc-300 font-bold border border-white/10">Reset Device</button><button type="button" data-manage-key="${id}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-bold text-zinc-300 border border-white/10">Manage</button></td>
+      <td class="py-3.5 px-4 text-right space-x-2">${hasPermission("keys.reset_device") ? `<button type="button" data-reset-key="${id}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] text-zinc-300 font-bold border border-white/10">Reset Device</button>` : ""}${hasPermission("keys.manage") ? `<button type="button" data-manage-key="${id}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-bold text-zinc-300 border border-white/10">Manage</button>` : ""}</td>
     </tr>`;
   }).join("");
 }
@@ -326,7 +370,7 @@ function renderVersionsTable() {
       <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${enabled ? "bg-emerald-500/10 text-emerald-400" : "bg-zinc-800 text-zinc-400"}">${enabled ? "Enabled" : "Disabled"}</span></td>
       <td class="py-3.5 px-4 text-zinc-300">${escapeHtml(version.minimum_supported_code ?? 0)}</td>
       <td class="py-3.5 px-4 text-zinc-400" title="${escapeHtml(version.sha256 || "")}">${escapeHtml(version.sha256 ? `${String(version.sha256).slice(0, 16)}…` : "—")}</td>
-      <td class="py-3.5 px-4 text-right"><button type="button" data-version-toggle="${escapeHtml(version.id)}" data-enabled="${enabled}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-bold text-zinc-300 border border-white/10">${enabled ? "Disable" : "Enable"}</button></td>
+      <td class="py-3.5 px-4 text-right">${hasPermission("versions.manage") ? `<button type="button" data-version-toggle="${escapeHtml(version.id)}" data-enabled="${enabled}" class="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-[10px] font-bold text-zinc-300 border border-white/10">${enabled ? "Disable" : "Enable"}</button>` : "—"}</td>
     </tr>`;
   }).join("");
 }
@@ -336,11 +380,12 @@ function renderProducts() {
   if (!container) return;
   container.innerHTML = PRODUCTS.map((product) => {
     const stats = keyProductStats(product.id);
+    const display = (value) => hasPermission("keys.view") ? String(value) : "—";
     return `<article class="gaming-card p-6 rounded-2xl border border-white/10">
       <div class="flex items-center justify-between mb-4"><h4 class="text-base font-black text-white">${escapeHtml(product.label)}</h4><span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">SUPPORTED</span></div>
       <div class="grid grid-cols-2 gap-3 text-xs font-mono text-zinc-400">
-        <div><span class="text-zinc-600">Total keys:</span> ${stats.total}</div><div><span class="text-zinc-600">Active:</span> ${stats.active}</div>
-        <div><span class="text-zinc-600">Bound:</span> ${stats.bound}</div><div><span class="text-zinc-600">Expiring ≤72h:</span> ${stats.expiring}</div>
+        <div><span class="text-zinc-600">Total keys:</span> ${display(stats.total)}</div><div><span class="text-zinc-600">Active:</span> ${display(stats.active)}</div>
+        <div><span class="text-zinc-600">Bound:</span> ${display(stats.bound)}</div><div><span class="text-zinc-600">Expiring ≤72h:</span> ${display(stats.expiring)}</div>
       </div>
     </article>`;
   }).join("");
@@ -361,23 +406,258 @@ function renderActivity() {
   </tr>`).join("");
 }
 
-function switchTab(tabId) {
-  const panel = byId(tabId);
-  if (!panel) return;
-  state.activeTab = tabId;
-  document.querySelectorAll(".tab-content").forEach((node) => node.classList.add("hidden"));
-  document.querySelectorAll(".tab-btn").forEach((button) => {
-    button.classList.remove("border-white", "text-white");
-    button.classList.add("border-transparent", "text-zinc-400");
+const VIEW_CONFIG = {
+  overview: { id: "dashboard-page-overview", title: "UNKNOWN TEAM Dashboard", permission: "dashboard.view" },
+  licenses: { id: "dashboard-page-licenses", title: "Licencias", permissions: ["keys.view", "keys.create", "keys.manage", "keys.reset_device"] },
+  stats: { id: "dashboard-page-stats", title: "Estadísticas y gráficos", permission: "stats.view" },
+  resellers: { id: "dashboard-page-resellers", title: "Revendedores", ownerOnly: true },
+  "owner-access": { id: "dashboard-page-owner-access", title: "Accesos Owner", ownerOnly: true },
+  versions: { id: "dashboard-page-versions", title: "Versiones", permissions: ["versions.view", "versions.manage"] },
+  products: { id: "dashboard-page-products", title: "Productos", permission: "products.view" },
+  activity: { id: "dashboard-page-activity", title: "Actividad", permission: "activity.view" },
+};
+
+const PANEL_PERMISSIONS = [
+  ["dashboard.view", "Ver panel y métricas"], ["stats.view", "Ver estadísticas y gráficos"],
+  ["keys.view", "Ver licencias"], ["keys.create", "Crear licencias"], ["keys.manage", "Modificar licencias"],
+  ["keys.reset_device", "Restablecer dispositivos"], ["activity.view", "Ver actividad"],
+  ["versions.view", "Ver versiones"], ["versions.manage", "Publicar/administrar versiones"],
+  ["products.view", "Ver productos"],
+];
+
+function applyRoleVisibility() {
+  document.querySelectorAll("[data-permission]").forEach((element) => {
+    const requested = String(element.dataset.permission || "").split(/[\s,|]+/).filter(Boolean);
+    const alternate = element.dataset.view === "licenses" ? ["keys.create", "keys.manage", "keys.reset_device"] : element.dataset.view === "versions" ? ["versions.manage"] : [];
+    element.classList.toggle("hidden", !requested.concat(alternate).some(hasPermission));
   });
-  panel.classList.remove("hidden");
-  const button = byId(tabId.replace("tab-", "tab-btn-"));
-  button?.classList.remove("border-transparent", "text-zinc-400");
-  button?.classList.add("border-white", "text-white");
+  document.querySelectorAll('[data-owner-only="true"]').forEach((element) => {
+    element.classList.toggle("hidden", !canManageUsers());
+  });
+  const menuToggle = byId("btn-menu-toggle");
+  const hasMenuItem = Array.from(document.querySelectorAll("#dashboard-menu [data-view]")).some((item) => !item.classList.contains("hidden"));
+  menuToggle?.classList.toggle("hidden", !isAuthenticated || !hasMenuItem);
+  byId("btn-refresh-dashboard")?.classList.toggle("hidden", !isAuthenticated || state.user?.role === "reseller");
+  const label = byId("panel-account-label");
+  if (label) label.textContent = isAuthenticated ? `${state.user?.username || "UNKNOWN TEAM Admin"} · ${state.user?.role === "owner" ? "Owner" : state.user?.role === "reseller" ? "Revendedor" : "Acceso delegado"}` : "";
+  const heading = document.querySelector("#dashboard-menu h3");
+  if (heading) heading.textContent = state.user?.role === "owner" ? "Menú Owner" : "Menú de acceso";
+}
+
+function openDashboardMenu() {
+  if (!isAuthenticated) return showLoginScreen();
+  const menu = byId("dashboard-menu"), backdrop = byId("dashboard-menu-backdrop");
+  menu?.classList.remove("hidden"); backdrop?.classList.remove("hidden");
+  byId("btn-menu-toggle")?.setAttribute("aria-expanded", "true");
+  byId("btn-menu-close")?.focus();
+}
+
+function closeDashboardMenu() {
+  byId("dashboard-menu")?.classList.add("hidden");
+  byId("dashboard-menu-backdrop")?.classList.add("hidden");
+  byId("btn-menu-toggle")?.setAttribute("aria-expanded", "false");
+}
+
+function ensureMessagePage(id, title, message) {
+  let page = byId(id);
+  if (page) return page;
+  const root = byId("dashboard")?.firstElementChild;
+  if (!root) return null;
+  page = document.createElement("section");
+  page.id = id;
+  page.className = "dashboard-page hidden mt-6";
+  const card = document.createElement("div");
+  card.className = "gaming-card rounded-2xl border border-white/10 p-6 md:p-10";
+  const heading = document.createElement("h3");
+  heading.className = "text-xl font-black text-white";
+  heading.textContent = title;
+  const text = document.createElement("p");
+  text.className = "mt-3 max-w-2xl text-sm leading-6 text-zinc-400";
+  text.textContent = message;
+  card.append(heading, text);
+  page.appendChild(card);
+  root.appendChild(page);
+  return page;
+}
+
+function preferredDashboardView() {
+  if (state.user?.role === "reseller") return "reseller-hold";
+  for (const [view, config] of Object.entries(VIEW_CONFIG)) {
+    if ((config.ownerOnly && canManageUsers()) || (!config.ownerOnly && (config.permissions || [config.permission]).some(hasPermission))) return view;
+  }
+  return "no-access";
+}
+
+function switchDashboardView(view, scroll = true) {
+  if (!isAuthenticated) return showLoginScreen();
+  let page, title;
+  if (view === "reseller-hold") {
+    page = ensureMessagePage("dashboard-page-reseller-hold", "Portal de revendedores", "Esta cuenta ya está creada y activa. El futuro portal de revendedores todavía no forma parte del panel Owner, por lo que esta sesión no puede acceder a licencias ni a herramientas administrativas.");
+    title = "Portal de revendedores";
+  } else if (view === "no-access") {
+    page = ensureMessagePage("dashboard-page-no-access", "Sin permisos asignados", "El Owner todavía no ha habilitado secciones para esta cuenta. Solicita que seleccione los permisos que necesitas.");
+    title = "Acceso limitado";
+  } else {
+    const config = VIEW_CONFIG[view];
+    if (!config || (config.ownerOnly ? !canManageUsers() : !(config.permissions || [config.permission]).some(hasPermission))) {
+      showToast("Tu cuenta no tiene permiso para abrir esta sección.", "error");
+      return;
+    }
+    page = byId(config.id);
+    title = config.title;
+  }
+  if (!page) return;
+  document.querySelectorAll("#dashboard .dashboard-page").forEach((node) => node.classList.add("hidden"));
+  page.classList.remove("hidden");
+  state.activeView = view;
+  const titleNode = byId("dashboard-view-title");
+  if (titleNode) titleNode.textContent = title;
+  document.querySelectorAll("#dashboard-menu [data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === view));
+  closeDashboardMenu();
+  if (view === "resellers") loadPanelUsers("reseller");
+  if (view === "owner-access") loadPanelUsers("owner_delegate");
+  if (view === "stats" && !state.stats && hasPermission("stats.view")) refreshDashboardData({ quiet: true });
+  if (scroll) byId("dashboard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function drawBarChart(containerId, rows, categoryKey, series) {
+  const container = byId(containerId);
+  if (!container) return;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    container.innerHTML = '<p class="py-10 text-center text-sm text-zinc-500">No hay datos suficientes para graficar.</p>';
+    return;
+  }
+  const width = 900, height = 250, top = 18, bottom = 42, left = 38, right = 10;
+  const chartHeight = height - top - bottom, chartWidth = width - left - right;
+  const maxValue = Math.max(1, ...rows.flatMap((row) => series.map((item) => Number(row?.[item.key]) || 0)));
+  const groupWidth = chartWidth / rows.length;
+  const barGap = Math.max(1, Math.min(5, groupWidth * 0.05));
+  const barWidth = Math.max(2, Math.min(18, (groupWidth * 0.72 - barGap * (series.length - 1)) / series.length));
+  const bars = rows.map((row, index) => series.map((item, seriesIndex) => {
+    const value = Math.max(0, Number(row?.[item.key]) || 0);
+    const barHeight = chartHeight * value / maxValue;
+    const x = left + index * groupWidth + (groupWidth - (series.length * barWidth + (series.length - 1) * barGap)) / 2 + seriesIndex * (barWidth + barGap);
+    const y = top + chartHeight - barHeight;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${Math.max(1, barHeight).toFixed(1)}" rx="2" fill="${item.color}"><title>${escapeHtml(row?.[categoryKey] ?? "")} · ${escapeHtml(item.label)}: ${value}</title></rect>`;
+  }).join("")).join("");
+  const grid = Array.from({ length: 4 }, (_, index) => {
+    const y = top + chartHeight * index / 3;
+    const value = Math.round(maxValue * (3 - index) / 3);
+    return `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="rgba(255,255,255,.09)"/><text x="${left - 7}" y="${y + 4}" fill="#71717a" font-size="10" text-anchor="end">${value}</text>`;
+  }).join("");
+  const labels = rows.map((row, index) => {
+    const raw = String(row?.[categoryKey] ?? "");
+    const label = raw.length > 10 ? raw.slice(5) : raw;
+    return `<text x="${left + index * groupWidth + groupWidth / 2}" y="${height - 14}" fill="#a1a1aa" font-size="10" text-anchor="middle">${escapeHtml(label)}</text>`;
+  }).join("");
+  const legend = series.map((item) => `<span class="chart-legend-item"><i style="background:${item.color}"></i>${escapeHtml(item.label)}</span>`).join("");
+  container.innerHTML = `<div class="chart-scroll"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Gráfico de barras">${grid}${bars}${labels}</svg></div><div class="chart-legend">${legend}</div>`;
+}
+
+function renderCharts() {
+  const stats = state.stats || {};
+  const activity = toList(stats.daily_activity);
+  const products = toList(stats.products);
+  const statuses = toList(stats.statuses);
+  const activitySeries = [
+    { key: "generated", label: "Generadas", color: "#4ade80" },
+    { key: "activated", label: "Activadas", color: "#22d3ee" },
+    { key: "validated", label: "Validadas", color: "#a78bfa" },
+    { key: "resets", label: "Restablecimientos", color: "#fbbf24" },
+  ];
+  const productSeries = [{ key: "total", label: "Total", color: "#4ade80" }];
+  const statusRows = statuses.map((item) => ({ ...item, label: item.status }));
+  const statusSeries = [{ key: "count", label: "Claves", color: "#22d3ee" }];
+  drawBarChart("chart-overview-activity", activity.slice(-14), "date", activitySeries);
+  drawBarChart("chart-daily-activity", activity.slice(-14), "date", activitySeries);
+  drawBarChart("chart-overview-products", products, "product", productSeries);
+  drawBarChart("chart-products", products, "product", productSeries);
+  drawBarChart("chart-statuses", statusRows, "label", statusSeries);
+}
+
+async function loadPanelUsers(type) {
+  if (!canManageUsers()) return;
+  const container = byId(type === "reseller" ? "reseller-users-list" : "owner-users-list");
+  if (container) container.innerHTML = '<p class="text-zinc-500 text-sm">Cargando cuentas...</p>';
+  try {
+    const result = await api(`/api/panel-users?type=${encodeURIComponent(type)}`);
+    state.panelUsers[type] = toList(result, "users");
+    renderPanelUsers(type);
+  } catch (error) {
+    if (container) container.innerHTML = `<p class="text-red-400 text-sm">${escapeHtml(error.message)}</p>`;
+    if (error.status === 401) { clearTokens(); setAuthenticated(false); showLoginScreen(); }
+    else showToast(error.message, "error");
+  }
+}
+
+function renderPanelUsers(type) {
+  const container = byId(type === "reseller" ? "reseller-users-list" : "owner-users-list");
+  if (!container) return;
+  const users = state.panelUsers[type] || [];
+  if (!users.length) {
+    container.innerHTML = '<p class="text-zinc-500 text-sm">Todavía no hay cuentas creadas.</p>';
+    return;
+  }
+  container.innerHTML = users.map((user) => {
+    const id = escapeHtml(user.id);
+    const permissions = new Set(toList(user.permissions));
+    const permissionSummary = type === "owner_delegate"
+      ? PANEL_PERMISSIONS.filter(([key]) => permissions.has(key)).map(([, label]) => label).join(" · ") || "Sin permisos asignados"
+      : "Sin acceso a datos ni herramientas Owner";
+    const permissionEditor = type === "owner_delegate" ? `<fieldset class="mt-4"><legend class="mb-2 text-[10px] font-black uppercase tracking-wider text-zinc-400">Permisos concedidos</legend><div class="permission-grid">${PANEL_PERMISSIONS.map(([key, label]) => `<label><input type="checkbox" name="permissions" value="${key}" ${permissions.has(key) ? "checked" : ""}/>${escapeHtml(label)}</label>`).join("")}</div></fieldset>` : "";
+    return `<article class="account-card rounded-2xl border border-white/10 bg-black/20 p-4 md:p-5">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h5 class="break-all text-sm font-black text-white">${escapeHtml(user.username)}</h5><span class="rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${user.active ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}">${user.active ? "Activa" : "Desactivada"}</span></div><p class="mt-2 text-xs leading-5 text-zinc-400">${escapeHtml(permissionSummary)}</p><p class="mt-2 text-[10px] text-zinc-600">Creada: ${escapeHtml(formatDate(user.created_at))}</p></div>
+        <div class="flex shrink-0 gap-2"><button type="button" data-user-edit="${id}" class="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold text-zinc-200 hover:bg-white/10">Editar</button><button type="button" data-user-toggle="${id}" data-active="${Boolean(user.active)}" class="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-bold text-zinc-200 hover:bg-white/10">${user.active ? "Desactivar" : "Activar"}</button></div>
+      </div>
+      <form id="user-editor-${id}" data-user-editor="${id}" data-account-type="${type}" class="hidden mt-4 border-t border-white/10 pt-4">
+        ${permissionEditor}
+        <label class="account-field mt-4">${type === "reseller" ? "Nueva contraseña (obligatoria para cambiar)" : "Nueva contraseña (opcional)"}<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Deja vacío para conservar la actual"/></label>
+        <button type="submit" class="mt-4 rounded-xl btn-secondary px-4 py-2 text-[10px] font-black uppercase">Guardar cambios</button>
+      </form>
+    </article>`;
+  }).join("");
+}
+
+async function createPanelUser(event, accountType) {
+  event.preventDefault();
+  if (!canManageUsers()) return showToast("Solo el Owner puede crear cuentas.", "error");
+  const form = event.currentTarget;
+  const errorNode = byId(accountType === "reseller" ? "reseller-form-error" : "owner-form-error");
+  if (errorNode) errorNode.textContent = "";
+  const permissions = accountType === "owner_delegate"
+    ? Array.from(form.querySelectorAll('input[name="permissions"]:checked')).map((input) => input.value)
+    : [];
+  try {
+    await api("/api/panel-users", { method: "POST", body: JSON.stringify({
+      username: form.elements.username.value.trim(),
+      password: form.elements.password.value,
+      accountType,
+      permissions,
+    }) });
+    form.reset();
+    await loadPanelUsers(accountType);
+    showToast(accountType === "reseller" ? "Cuenta de revendedor creada." : "Acceso Owner creado con los permisos seleccionados.", "success");
+  } catch (error) {
+    if (errorNode) errorNode.textContent = error.message;
+    else showToast(error.message, "error");
+  }
+}
+
+async function updatePanelUser(id, patch) {
+  if (!canManageUsers()) return showToast("Solo el Owner puede modificar cuentas.", "error");
+  const user = Object.values(state.panelUsers).flat().find((item) => String(item.id) === String(id));
+  if (!user) return showToast("No se encontró esta cuenta. Actualiza el listado.", "error");
+  try {
+    await api(`/api/panel-users/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(patch) });
+    await loadPanelUsers(user.account_type);
+    showToast("Cuenta actualizada.", "success");
+  } catch (error) { showToast(error.message, "error"); }
 }
 
 async function resetDeviceById(id) {
   if (!isAuthenticated) return showLoginScreen();
+  if (!hasPermission("keys.reset_device")) return showToast("No tienes permiso para restablecer dispositivos.", "error");
   const key = state.keys.find((item) => String(item.id) === String(id));
   if (!key) return showToast("Key not found. Refresh the dashboard and try again.", "error");
   if (!window.confirm(`Reset the device binding for ${key.key_code}?`)) return;
@@ -450,6 +730,7 @@ function openKeyResult(keys) {
 
 function openKeyEditor(id) {
   if (!isAuthenticated) return showLoginScreen();
+  if (!hasPermission("keys.manage")) return showToast("No tienes permiso para modificar licencias.", "error");
   const key = state.keys.find((item) => String(item.id) === String(id));
   if (!key) return showToast("Key not found.", "error");
   const modal = document.createElement("div");
@@ -465,7 +746,7 @@ function openKeyEditor(id) {
     <label class="block text-[11px] font-black uppercase tracking-wider text-zinc-400 mt-4 mb-2" for="edit-key-days">Add days</label>
     <input id="edit-key-days" type="number" min="0" max="3650" value="0" class="w-full px-4 py-3 rounded-xl bg-black/60 border border-white/15 text-white text-sm"/>
     <p id="edit-key-error" class="text-red-400 text-xs mt-3 min-h-4" role="alert"></p>
-    <div class="flex justify-end gap-3 mt-4"><button type="button" id="editor-reset-device" class="px-4 py-2 rounded-xl btn-secondary text-[11px]">Reset Device</button><button type="submit" class="px-4 py-2 rounded-xl btn-primary text-[11px]">Save</button></div>
+    <div class="flex justify-end gap-3 mt-4"><button type="button" id="editor-reset-device" class="px-4 py-2 rounded-xl btn-secondary text-[11px] ${hasPermission("keys.reset_device") ? "" : "hidden"}">Reset Device</button><button type="submit" class="px-4 py-2 rounded-xl btn-primary text-[11px]">Save</button></div>
   </form>`;
   document.body.appendChild(modal);
   byId("edit-key-status").value = current;

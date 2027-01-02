@@ -277,17 +277,51 @@ function adminLogin(): never
     requireTrustedOrigin();
     $body = requestJson();
     $password = $body['password'] ?? '';
+    $username = trim(scalarString($body['username'] ?? ''));
     $expected = envValue('ADMIN_PASSWORD');
-    if (!is_string($password) || $expected === '' || strlen($password) !== strlen($expected) || !hash_equals($expected, $password)) {
-        failRequest(401, 'Contraseña incorrecta.');
+    $isOwner = is_string($password) && $expected !== '' && strlen($password) === strlen($expected)
+        && hash_equals($expected, $password) && ($username === '' || strtolower($username) === 'unknown team admin');
+    $identity = ['userId' => '', 'username' => 'UNKNOWN TEAM Admin', 'role' => 'owner', 'permissions' => panelPermissionCatalog()];
+    if (!$isOwner) {
+        if (!is_string($password) || $password === '' || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/', $username) !== 1) {
+            failRequest(401, 'Usuario o contraseña incorrectos.');
+        }
+        $user = validationObject(rpc('admin_find_panel_user', adminArgs(['p_username' => $username])));
+        if (empty($user['active']) || !is_string($user['password_hash'] ?? null) || !password_verify($password, $user['password_hash'])) {
+            failRequest(401, 'Usuario o contraseña incorrectos.');
+        }
+        $role = scalarString($user['account_type'] ?? '');
+        if (!in_array($role, ['reseller', 'owner_delegate'], true)) {
+            failRequest(401, 'Usuario o contraseña incorrectos.');
+        }
+        $identity = [
+            'userId' => (string) ($user['id'] ?? ''),
+            'username' => (string) ($user['username'] ?? $username),
+            'role' => $role,
+            'permissions' => normalizePanelPermissions($user['permissions'] ?? [], $role),
+        ];
+        if (!validUuid($identity['userId'])) {
+            failRequest(401, 'Usuario o contraseña incorrectos.');
+        }
     }
     startAdminSession();
     session_regenerate_id(true);
     $_SESSION = [
         'admin_expires_at' => time() + ADMIN_SESSION_TTL,
         'csrf_token' => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '='),
+        'admin_user_id' => $identity['userId'],
+        'admin_username' => $identity['username'],
+        'admin_role' => $identity['role'],
+        'admin_permissions' => $identity['permissions'],
     ];
-    respondJson(['ok' => true, 'csrfToken' => $_SESSION['csrf_token'], 'sessionToken' => session_id()]);
+    respondJson([
+        'ok' => true,
+        'csrfToken' => $_SESSION['csrf_token'],
+        'sessionToken' => session_id(),
+        'username' => $_SESSION['admin_username'],
+        'role' => $_SESSION['admin_role'],
+        'permissions' => $_SESSION['admin_permissions'],
+    ]);
 }
 
 function requireAdmin(): void
@@ -298,6 +332,22 @@ function requireAdmin(): void
     if ($expiresAt < time() || $csrf === '') {
         $_SESSION = [];
         failRequest(401, 'Sesión de administrador requerida.');
+    }
+    $userId = (string) ($_SESSION['admin_user_id'] ?? '');
+    if ($userId !== '') {
+        $user = validationObject(rpc('admin_get_panel_user_session', adminArgs(['p_user_id' => $userId])));
+        if (empty($user['active'])) {
+            $_SESSION = [];
+            failRequest(401, 'La cuenta fue desactivada.');
+        }
+        $role = scalarString($user['account_type'] ?? '');
+        if (!in_array($role, ['reseller', 'owner_delegate'], true)) {
+            $_SESSION = [];
+            failRequest(401, 'La cuenta no es válida.');
+        }
+        $_SESSION['admin_username'] = (string) ($user['username'] ?? '');
+        $_SESSION['admin_role'] = $role;
+        $_SESSION['admin_permissions'] = normalizePanelPermissions($user['permissions'] ?? [], $role);
     }
     if (in_array(requestMethod(), ['POST', 'PATCH', 'PUT', 'DELETE'], true) && !usesBearer()) {
         $supplied = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
@@ -311,7 +361,13 @@ function adminSessionResponse(): never
 {
     requireTrustedOrigin();
     requireAdmin();
-    respondJson(['ok' => true, 'csrfToken' => (string) $_SESSION['csrf_token']]);
+    respondJson([
+        'ok' => true,
+        'csrfToken' => (string) $_SESSION['csrf_token'],
+        'username' => (string) ($_SESSION['admin_username'] ?? 'UNKNOWN TEAM Admin'),
+        'role' => (string) ($_SESSION['admin_role'] ?? 'owner'),
+        'permissions' => (array) ($_SESSION['admin_permissions'] ?? panelPermissionCatalog()),
+    ]);
 }
 
 function adminLogout(): never
@@ -475,6 +531,74 @@ function rpc(string $name, array $args = []): mixed
 function adminArgs(array $args = []): array
 {
     return array_merge(['p_admin_password' => envValue('ADMIN_PASSWORD')], $args);
+}
+
+function panelPermissionCatalog(): array
+{
+    return [
+        'dashboard.view',
+        'stats.view',
+        'keys.view',
+        'keys.create',
+        'keys.manage',
+        'keys.reset_device',
+        'activity.view',
+        'versions.view',
+        'versions.manage',
+        'products.view',
+    ];
+}
+
+function normalizePanelPermissions(mixed $value, string $accountType): array
+{
+    if (!is_array($value) || !array_is_list($value)) {
+        failRequest(403, 'Los permisos de la cuenta no son válidos.');
+    }
+    if ($accountType === 'reseller') {
+        return [];
+    }
+    $allowed = panelPermissionCatalog();
+    $permissions = [];
+    foreach ($value as $permission) {
+        if (!is_string($permission) || !in_array($permission, $allowed, true)) {
+            failRequest(403, 'Los permisos de la cuenta no son válidos.');
+        }
+        if (!in_array($permission, $permissions, true)) {
+            $permissions[] = $permission;
+        }
+    }
+    if (in_array('keys.create', $permissions, true) || in_array('keys.manage', $permissions, true) || in_array('keys.reset_device', $permissions, true)) {
+        $permissions[] = 'keys.view';
+    }
+    if (in_array('versions.manage', $permissions, true)) {
+        $permissions[] = 'versions.view';
+    }
+    return array_values(array_unique($permissions));
+}
+
+function currentAdminRole(): string
+{
+    return (string) ($_SESSION['admin_role'] ?? 'owner');
+}
+
+function requireOwner(): void
+{
+    requireAdmin();
+    if (currentAdminRole() !== 'owner') {
+        failRequest(403, 'Esta operación está reservada al propietario.');
+    }
+}
+
+function requirePermission(string $permission): void
+{
+    requireAdmin();
+    if (currentAdminRole() === 'owner') {
+        return;
+    }
+    $permissions = (array) ($_SESSION['admin_permissions'] ?? []);
+    if (!in_array($permission, $permissions, true)) {
+        failRequest(403, 'No tienes permiso para realizar esta operación.');
+    }
 }
 
 function validationObject(mixed $result): array

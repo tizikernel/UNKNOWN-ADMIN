@@ -64,6 +64,31 @@ body { min-width: 320px; }
 #verifier-output-json { max-height: 320px; }
 #modal-login, #modal-keygen, #modal-version { z-index: 100; }
 #toast-container { z-index: 1000; }
+#page-footer { display: none !important; }
+#btn-open-dashboard { display: none; }
+body { min-height: 100svh; }
+main { display: flex; flex: 1 0 auto; flex-direction: column; }
+#login-screen { flex: 1 0 auto; min-height: calc(100svh - 5rem); }
+body.is-authenticated #btn-open-dashboard { display: flex; }
+body.is-authenticated #login-screen { display: none; }
+body.is-authenticated #dashboard { flex: 1 0 auto; min-height: calc(100svh - 5rem); padding: 12px clamp(8px, 1.5vw, 22px); }
+body.is-authenticated #dashboard > .gaming-card { min-height: calc(100svh - 7rem); padding: clamp(14px, 2.1vw, 32px); }
+#dashboard-menu { box-shadow: 24px 0 70px rgba(0,0,0,.55); }
+.menu-item { display: flex; width: 100%; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 12px; padding: 13px 14px; color: #a1a1aa; text-align: left; font-size: 12px; font-weight: 800; letter-spacing: .04em; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.menu-item:hover, .menu-item.active { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.08); color: #fff; }
+.account-field { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: #a1a1aa; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.account-field input { width: 100%; min-width: 0; border: 1px solid rgba(255,255,255,.15); border-radius: 12px; background: rgba(0,0,0,.55); padding: 12px 14px; color: #fff; font: 500 13px var(--font-geist-mono), ui-monospace, monospace; letter-spacing: 0; text-transform: none; }
+.account-field input:focus { outline: 0; border-color: rgba(255,255,255,.5); }
+.permission-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.permission-grid label { display: flex; min-height: 42px; align-items: center; gap: 9px; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; background: rgba(0,0,0,.25); padding: 9px 11px; color: #d4d4d8; font-size: 11px; line-height: 1.4; }
+.permission-grid input { width: 16px; height: 16px; flex: 0 0 auto; accent-color: #4ade80; }
+.chart-container { min-width: 0; }
+.chart-scroll { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.chart-scroll svg { display: block; width: 100%; min-width: 560px; height: auto; overflow: visible; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 9px; }
+.chart-legend-item { display: inline-flex; align-items: center; gap: 6px; color: #a1a1aa; font-size: 10px; }
+.chart-legend-item i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+body.is-authenticated #dashboard .gaming-card:hover { transform: none; }
 .version-field {
   display: flex;
   flex-direction: column;
@@ -92,4 +117,14 @@ body { min-width: 320px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-width: 640px) {
+  body.is-authenticated #dashboard { padding: 8px 7px; }
+  body.is-authenticated #dashboard > .gaming-card { min-height: calc(100svh - 6rem); padding: 14px 11px; border-radius: 18px; }
+  #dashboard-menu { width: min(88vw, 340px); padding: 17px; }
+  .permission-grid { grid-template-columns: 1fr; }
+  #dashboard-page-overview .grid.grid-cols-2 { gap: 9px; }
+  #dashboard-page-overview .grid.grid-cols-2 > div { padding: 13px 9px; }
+  #dashboard-page-overview [id^="stat-"] { font-size: 24px; }
+  .account-card > div:first-child > div:last-child { flex-wrap: wrap; }
 }

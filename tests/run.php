@@ -40,6 +40,15 @@ try {
 $assert(validUuid('019f0d31-8b76-4abc-9def-0123456789ab'), 'accepts valid UUID');
 $assert(!validUuid('not-a-uuid'), 'rejects invalid UUID');
 $assert(safeInteger(123) === 123 && safeInteger('12') === 12 && safeInteger('1.5') === null, 'parses only safe integer values');
+$permissions = normalizePanelPermissions(['keys.create', 'versions.manage', 'keys.create'], 'owner_delegate');
+$assert(count($permissions) === 4 && in_array('keys.view', $permissions, true) && in_array('versions.view', $permissions, true), 'adds required read permissions and removes duplicates');
+$assert(normalizePanelPermissions(['keys.manage', 'stats.view'], 'reseller') === [], 'reseller accounts never inherit Owner permissions');
+try {
+    normalizePanelPermissions(['users.manage'], 'owner_delegate');
+    $assert(false, 'rejects unsupported delegated permission');
+} catch (HttpException $error) {
+    $assert($error->status === 403, 'unsupported delegated permission is forbidden');
+}
 $payload = compatTokenPayload(compatToken('PROXY-ABCDEF-ABCDEF-ABCDEF', 'refresh'));
 $assert(($payload['kind'] ?? null) === 'refresh' && ($payload['key'] ?? null) === 'PROXY-ABCDEF-ABCDEF-ABCDEF', 'round-trips legacy PROXY token payload');
 $assert(compatFingerprint(['android_id' => 'A1B2']) === hash('sha256', 'PROXY:a1b2'), 'uses stable normalized Android identifier fingerprint');
